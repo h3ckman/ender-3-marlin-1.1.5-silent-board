@@ -56,8 +56,29 @@ void lcd_sd_updir() {
 
 #endif
 
+/**
+ * The file chosen in the browser, captured at the moment it's clicked.
+ *
+ * card.filename / card.longFilename are global "currently selected" state that
+ * the browser overwrites every time it redraws a row. Reading them later (when the
+ * confirm screen draws, or when Print is pressed) can pick up a different file
+ * than the one the user clicked. Snapshot the clicked file instead, so the name
+ * shown on the confirm screen and the file that gets printed are always the same.
+ */
+static char sd_chosen_dosname[FILENAME_LENGTH];
+#if ENABLED(SD_MENU_CONFIRM_START) && !HAS_TFT_GCODE_PREVIEW
+  static char sd_chosen_name[LONG_FILENAME_BYTES > FILENAME_LENGTH ? LONG_FILENAME_BYTES : FILENAME_LENGTH];
+#endif
+
+static void sd_remember_chosen_file() {
+  strlcpy(sd_chosen_dosname, card.filename, sizeof(sd_chosen_dosname));
+  #if ENABLED(SD_MENU_CONFIRM_START) && !HAS_TFT_GCODE_PREVIEW
+    strlcpy(sd_chosen_name, card.longest_filename(), sizeof(sd_chosen_name));
+  #endif
+}
+
 inline void sdcard_start_selected_file() {
-  card.openAndPrintFile(card.filename);
+  card.openAndPrintFile(sd_chosen_dosname);
   ui.return_to_status();
   ui.reset_status();
 }
@@ -68,6 +89,7 @@ class MenuItem_sdfile : public MenuItem_sdbase {
       MenuItem_sdbase::draw(sel, row, fstr, theCard, false);
     }
     static void action(FSTR_P const fstr, CardReader &) {
+      sd_remember_chosen_file(); // card.filename is the clicked row right now; later it may not be
       #if ENABLED(SD_REPRINT_LAST_SELECTED_FILE)
         // Save menu state for the selected file
         sd_encoder_position = ui.encoderPosition;
@@ -80,11 +102,10 @@ class MenuItem_sdfile : public MenuItem_sdbase {
         MenuItem_submenu::action(fstr, Preview::screen);
       #elif ENABLED(SD_MENU_CONFIRM_START)
         MenuItem_submenu::action(fstr, []{
-          char * const filename = card.longest_filename();
           MenuItem_confirm::select_screen(
             GET_TEXT_F(MSG_BUTTON_PRINT), GET_TEXT_F(MSG_BUTTON_CANCEL),
             sdcard_start_selected_file, nullptr,
-            GET_TEXT_F(MSG_START_PRINT), filename, F("?")
+            GET_TEXT_F(MSG_START_PRINT), sd_chosen_name, F("?")
           );
         });
       #else
