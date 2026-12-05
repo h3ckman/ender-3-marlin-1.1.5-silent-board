@@ -60,6 +60,23 @@ The example already matches the remaining handoff values: max acceleration `{500
 | `PIDTEMPBED` | off (bang-bang) | **on**, `462.10 / 85.47 / 624.59` | Bang-bang switches the bed fully on or off every 5 s, so the glass bed's temperature saws up and down; on fine layers that can show as faint regular banding. PID holds it steady. Starting values are from Marlin's Ender-3 V2 example (same 24 V 235 mm bed); tune with `M303 E-1 S65 C8 U1`. Bed thermal runaway protection is unchanged. Costs 2.1 KB of flash. |
 | `SHOW_BOOTSCREEN` | on | off | The 3-second power-on splash (Creality dragon and Marlin logo). Frees 912 bytes for bed PID and the planner stats, and the printer is ready 3 s sooner. The status-screen logo stays. |
 
+### LCD overhaul settings (see `docs/ui/UI-OVERHAUL-PLAN.md`)
+
+| Setting | Was | Now | Why |
+|---|---|---|---|
+| `LCD_INFO_MENU` | on | off | Replaced by the new one-page About (saves ~2.2 KB) |
+| `PID_EDIT_MENU` | on | off | Autotune is enough; `M301`/`M304` still set values (saves ~2 KB) |
+| `PREHEAT_2_*` (ABS) | ABS 240/75 | removed | Open-frame printer; frees flash |
+| `PREHEAT_1` | PLA 210/60, fan 255 | **210/65, fan 0** | Matches the Cura profile; no part fan while preheating |
+| `ENDER_STATUS_SCREEN` | – | **on** | New state-based home screen, confirm screen, Print again, About, `M9001` |
+| `CUSTOM_MENU_MAIN` | off | **"Filament"**: Purge 50mm, Unload then pull | |
+| `CUSTOM_MENU_CONFIG` | off | **"Maintenance"**: park + heat 240 for a nozzle swap, autotune nozzle / bed PID, E-steps 100 mm test | |
+| `HOST_KEEPALIVE_FEATURE`, `AUTO_REPORT_TEMPERATURES`, `EXTENDED_CAPABILITIES_REPORT` | on | off | Host-only extras, off to fit the menus. A host still works by polling `M105`; `M115` (basic) stays. |
+| `PRINTJOB_TIMER_AUTOSTART` | on | off | An `M109` in a menu script started a print job nothing ended. SD prints start/stop the timer with `M24`/`M1001`; host prints need `M75`/`M77`. |
+| `CUSTOM_VERSION_FILE` | off | `Version.h` | `M115` reports `Marlin 2.1.3 h3ckman <commit>` and this repo's URL |
+
+All other on-printer editors (speed, acceleration, jerk, steps/mm, home offsets, preheat presets, Initialize EEPROM, Tune → Advance K) are kept on purpose.
+
 ## Source changes
 
 ### SD menu prints the file you picked (`Marlin/src/sd/cardreader.*`, `Marlin/src/lcd/menu/menu_media.cpp`)
@@ -93,11 +110,22 @@ Printing by name over USB (`M23` from a host such as OctoPrint) is unchanged and
 
 **How to read it:** after every print the LCD status line shows `Stv<starves> L<during LCD> G<during G-code> Slw<slowed> Lcd<max LCD ms> Cap<moves/s>`, and the full report goes to serial. Send `M9000` any time for the report (`M9000 R` also resets it). `Stv0` means the queue never ran dry and the firmware isn't causing blobs. Starves mostly during `lcd` point to `LIGHTWEIGHT_UI` or a slower status refresh; mostly during `gcode` point to planner and parser speed-ups; `cmd queue empty` points to the SD read path.
 
-**How:** the stepper interrupt notes when the queue goes empty and when the next move is handed over (`Planner::get_current_block()`). The main loop marks its current phase in one byte, and `planner.synchronize()` marks deliberate drains. Counts reset in `Marlin::startOrResumeJob()` for a new job and are reported once when the job stops: normally when the end G-code turns the heaters off (with `PRINTJOB_TIMER_AUTOSTART` that's what stops the job), otherwise at `M77`. It adds 2.7 KB of flash and 74 bytes of RAM, and does nothing outside a print job except the empty check and two timer reads per command.
+**How:** the stepper interrupt notes when the queue goes empty and when the next move is handed over (`Planner::get_current_block()`). The main loop marks its current phase in one byte, and `planner.synchronize()` marks deliberate drains. Counts reset in `Marlin::startOrResumeJob()` for a new job and are reported once when the job stops (`M77`, which `M1001` runs at the end of an SD print; `PRINTJOB_TIMER_AUTOSTART` is now off). It adds 2.7 KB of flash and 74 bytes of RAM, and does nothing outside a print job except the empty check and two timer reads per command.
 
 **Reviewed before flashing** by a second, independent pass. It found and we fixed: the LCD summary could overflow its 40-byte buffer on a long print (now `snprintf_P` into 64 bytes); the end-of-job report never ran because the heaters-off auto-stop ended the job before `M77`; and a `G92` during a stop counted one stall twice. Known limits: sending `M9000` mid-print blocks for about 25 ms while it prints (this board has no serial transmit buffer), so it can cause a starve itself; every print shows a sync stop or two from the end G-code.
 
 Marlin already holds back LCD redraws while the queue holds less than twice the longest redraw time (`MarlinUI::update()`), so starves during `lcd` are expected to be rare; the CPU time per move is the more likely limit.
+
+### LCD overhaul (`Marlin/src/lcd/dogm/status_screen_ender.cpp`, `Marlin/src/feature/job_info.*`)
+
+- **Home screen by state.** Idle (big temperatures, last print card), heating (big nozzle temperature, bars, "ready in"), printing (big time left, progress bar, layer x/y, Z, temperatures; the bottom line turns inverted only for abnormal speed, flow or stalls), done (result, real time vs Cura's estimate, stalls and CPU). Replaces the stock DOGM status screen.
+- **Smart time left.** The SD reader passes Cura's full-line comments (`;TIME:`, `;LAYER_COUNT:`, `;LAYER:`, `;TIME_ELAPSED:`, `;Filament used:`, `;Layer height:`, `;MINX…`) to `JobInfo`, which scales Cura's remaining estimate by how the print has really gone so far. Host test: within 11 s per layer on a real file.
+- **Confirm screen.** Picking a file reads its first 2 KB (a separate file object, by directory entry, checked against the short name) and shows Cura's estimate, a corrected "real ~" from the last print, filament, layers, model size and layer height.
+- **Print again** in the main menu, through the confirm screen.
+- **About printer**, one scrolling page: firmware and commit, hardware, E-steps, K, uptime and reset cause, free RAM, USB host activity, last print.
+- **`M115`** reports `2.1.3 h3ckman/ender3pro-v115 <commit>` and this repo's URL (`buildroot/share/PlatformIO/scripts/git-rev.py` adds the commit, with "+" for uncommitted changes).
+- **Chimes** (menu preheat done; print done) and a **layer-1 hint** for live Z babystepping.
+- **Debugging:** `M9001` dumps the screen's job info; `tools/ui_tests/run_jobinfo_test.sh` runs the real parsing code on a Cura file on the Mac. See `docs/ui/DEBUGGING.md`.
 
 ## Decided against
 - **Mesh bed leveling.** You level manually with your own G-code.
@@ -113,8 +141,9 @@ The bootloader was confirmed on 2026-12-04 as **Optiboot at 115200** (FW 4.5, si
 
 | Build | Flash | RAM |
 |---|---|---|
-| **LA build, SD fix + planner stats with CPU timing + bed PID, no splash** (current `firmware/`) | **127,756 (98.2%)** | **5,231 (31.9%)** |
-| No-LA build, same changes (current `firmware/`) | 123,594 (95.0%) | 5,046 (30.8%) |
+| **LA build, LCD overhaul** (current `firmware/`, commit `8c8b1a0`) | **130,036 (99.99%)** | **5,591 (34.1%)** |
+| No-LA build, LCD overhaul (current `firmware/`) | 125,830 (96.8%) | 5,406 (33.0%) |
+| LA build, planner stats + bed PID (flashed 2026-12-05) | 127,756 (98.2%) | 5,231 (31.9%) |
 | LA build, SD fix + planner stats (first version) | 125,378 (96.4%) | 5,169 (31.5%) |
 | LA build, with the directory-entry SD fix (flashed 2026-12-04) | 123,768 (95.2%) | 5,119 (31.2%) |
 | No-LA build, with the directory-entry SD fix | 119,664 (92.0%) | 4,934 (30.1%) |

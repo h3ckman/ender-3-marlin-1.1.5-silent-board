@@ -171,13 +171,27 @@ Estimate: 500 bytes beyond the status screen itself.
 
 ## Progress (measured)
 
-| Phase | Flash after | Change | Estimate was |
+| Step | Flash after | Change | Estimate was |
 |---|---|---|---|
 | Start | 127,756 | | |
 | 1. Reclaim (Info menu, PID typing, ABS; PLA 210/65, fan off) | 123,202 | -4,554 | -4,550 |
 | 2. New home screen + Cura job info | 125,818 | +2,616 | ~+1,100 |
+| Debug: `M9001` job-info dump (plus a host test, no flash) | 126,382 | +564 | |
+| 3. Confirm screen with Cura header | 128,084 | +1,702 | ~600 |
+| 3. Print again | 128,356 | +272 | |
+| 4. About, one scrolling page; `M115` names the fork and commit | 129,750 | +1,394 | ~1,900 (5 pages) |
+| 5. Filament + Maintenance menus; host-only extras off to fit | 129,740 | -10 | ~800 |
+| 5. Chimes, first-layer hint | 129,880 | +140 | |
+| Review fixes (incl. print job autostart off) | 129,844 | -36 | |
+| `M115` restored with fork name and commit; shorter debug labels | 130,036 | +192 | |
 
-Phase 2 came in at more than twice its estimate (text formatting with `printf` is costly on AVR; a float-to-text routine alone was 1.2 KB until replaced). **4,230 bytes are left** against ~4,270 estimated for phases 3-5, so with estimates running about 2x low the remaining phases won't all fit as planned. Options, to decide before phase 4: a size pass on the new screen (replace `printf` with Marlin's number helpers, maybe -800), trimming About to three pages, and dropping the host capabilities report if no host is used (-1,220, measured).
+**12 bytes are left.** An independent review before flashing found and we fixed: a duplicate "Print from SD" item, the Filament/Maintenance scripts being offered while a print is paused, an `M109` in a script starting a print job nothing ended, host prints showing stale data, three small buffer overruns, and `M115` not existing at all once `CAPABILITIES_REPORT` was off. Estimates ran 2-3x low for anything that formats text. To fit phase 5, host-only options went off: `HOST_KEEPALIVE_FEATURE` (380), `AUTO_REPORT_TEMPERATURES` (226) and `EXTENDED_CAPABILITIES_REPORT` (basic `M115` stays). A host still works; it polls temperatures. Kept on purpose for debugging: `EEPROM_CHITCHAT` (676) and `M9001` (562).
+
+**Not built:**
+- "Safe to remove" cooling countdown, and progress for autotune and corner levelling: no flash left.
+- Park and Filament items **while a print is paused**: deliberately left out. Without Marlin's pause feature (~7 KB) nothing restores the exact position and extruder state before the print resumes, so the first move after resuming could drag the nozzle over the print at the wrong height.
+
+How to debug all of this: [DEBUGGING.md](DEBUGGING.md).
 
 ## Order of work
 
