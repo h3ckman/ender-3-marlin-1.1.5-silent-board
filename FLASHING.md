@@ -148,6 +148,7 @@ Expected `M503` output:
 | `M204` | `P500.00 R1000.00 T500.00` |
 | `M205` | `J0.08` (junction deviation; the old X/Y jerk values are gone, as intended) |
 | `M301` | `P29.84 I1.96 D55.47` |
+| `M304` | `P462.10 I85.47 D624.59` (bed PID starting values; tune them in step 5) |
 | `M900` | `K0.00` (LA build only) |
 
 Also send `M115`. It should report `Marlin 2.1.3` and `Alex H`.
@@ -181,13 +182,20 @@ Exit the monitor with `Ctrl+C`.
 
 5. **LA:** send `M900`. It should report `K0.00`.
 
-6. **Optional PID retune** for the all-metal hotend:
+6. **Bed PID autotune** (once, with the bed at room temperature; about 10 minutes). The bed now uses PID instead of on/off control, and the starting values are generic for this bed:
+   ```
+   M303 E-1 S65 C8 U1
+   M500
+   ```
+   Or on the LCD: Configuration → Advanced Settings → Temperature → PID Autotune Bed, then Store Settings. `M304` then shows your tuned values. Thermal runaway protection for the bed is unchanged and stays on.
+
+7. **Optional PID retune** for the all-metal hotend:
    ```
    M303 E0 S210 C8 U1
    M500
    ```
 
-7. Cool down: `M104 S0` and `M140 S0`.
+8. Cool down: `M104 S0` and `M140 S0`.
 
 ## 6. Linear Advance plan (test, then keep or revert)
 

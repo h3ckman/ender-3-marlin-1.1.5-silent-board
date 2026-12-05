@@ -36,9 +36,10 @@ This repo is a fork of [MarlinFirmware/Marlin](https://github.com/MarlinFirmware
 - **Bed tramming menu on** (moves to the four corners for manual leveling).
 - **`ARC_SUPPORT` off** to save flash; Cura doesn't emit arcs.
 - **Left off on purpose:** mesh leveling (I level manually), firmware retraction (Cura handles it, and my retraction-tower plugin needs it off), S-curve, and input shaping (too heavy for an 8-bit CPU).
+- **Bed PID instead of on/off control** for a steady bed temperature (tune once with `M303 E-1 S65 C8 U1`). The power-on splash screens are off to make room.
 - **Thermal runaway protection** stays on for the hotend and bed.
 - **Source fix: the SD menu prints the file you picked.** Upstream Marlin opens the picked file by its hidden 8.3 short name. My card (written on a Mac) had three different files sharing one short name, so picking one printed another. This build opens the exact directory entry you picked instead.
-- **Source addition: planner stats (`M9000`).** Counts every time the motion queue runs dry mid-print and what the main loop was doing at that moment (LCD redraw, SD read, G-code/planning). The LCD shows a one-line summary after each print. Speed-up work on the firmware will be driven by these numbers. Details in [CHANGES.md](CHANGES.md).
+- **Source addition: planner stats (`M9000`).** Counts every time the motion queue runs dry mid-print and what the main loop was doing at that moment (LCD redraw, SD read, G-code/planning). It also measures CPU time per move. The LCD shows a one-line summary after each print. Speed-up work on the firmware will be driven by these numbers. Details in [CHANGES.md](CHANGES.md).
 
 The full tables with reasons, and the commit list, are in **[CHANGES.md](CHANGES.md)**.
 
@@ -76,7 +77,7 @@ avrdude -v -p m1284p -c arduino -P /dev/cu.usbserial-120 -b 115200 -D -U flash:w
 
 After any flash to a different Marlin version, reset the EEPROM: choose **Reset** on the LCD prompt, or send `M502` then `M500`.
 
-**Build size:** the LA build uses 125,378 bytes of flash (96.4% of Optiboot's 130,048) and 5,169 of 16,384 bytes of RAM.
+**Build size:** the LA build uses 127,710 bytes of flash (98.2% of Optiboot's 130,048) and 5,230 of 16,384 bytes of RAM.
 
 ## Status
 
@@ -87,9 +88,9 @@ After any flash to a different Marlin version, reset the EEPROM: choose **Reset*
   - Motor directions, homing, heating and the 100 mm E-steps check all passed.
   - Found that the SD menu could print a different file than the one confirmed. Forked Marlin. The first fix attempt was flashed and didn't help.
   - `M20` showed the real cause: three files on the card share the short name `CE3PRO~4.GCO`. The fix that opens the picked directory entry is flashed (build in `firmware/`), and picking the grotes file now prints the grotes file. Confirmed on the printer.
-  - Built (not flashed yet) the planner-stats firmware now in `firmware/`. The printer still runs the SD-fix build.
+  - Built (not flashed yet) the firmware now in `firmware/`: planner stats with CPU timing, and bed PID. The printer still runs the SD-fix build.
 - **Still to do:**
-  - Flash the planner-stats build, print the plaque, and read the stats line on the LCD (or `M9000`).
+  - Flash the new build, then `M502`, `M500`, bed autotune `M303 E-1 S65 C8 U1`, `M500`. Print the plaque and read the stats line on the LCD (or `M9000`).
   - A normal print at K = 0 to confirm the extruder runs reliably.
   - Tune K with the chevron plate `calibration/kfactor.gcode` (see FLASHING.md), then put `M900 K…` in Cura's start G-code and turn coasting off.
   - Optional: retune PID for the all-metal hotend with `M303 E0 S210 C8 U1`, then `M500`.
