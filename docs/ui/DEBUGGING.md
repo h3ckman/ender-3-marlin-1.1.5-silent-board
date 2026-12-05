@@ -36,10 +36,10 @@ pio device monitor -p /dev/cu.usbserial-2140 -b 115200 --echo --eol LF
 
 | You see | Likely cause | Check |
 |---|---|---|
-| Time left `-:--` | The file has no Cura comments (another slicer, or printing from a host over USB, which doesn't pass comments) | `M9001`: `cura total 0` |
+| Time left `-:--` | The file has no Cura comments (another slicer, or printing from a host over USB, which doesn't pass comments) | `M9001`: `cura 0` |
 | Time left jumps early in a print | Normal for the first minute: until Cura's clock passes 60 s it uses Cura's estimate unscaled | `M9001` `elapsed` |
 | No LAYER line | No `;LAYER_COUNT:` in the file | `grep LAYER_COUNT file.gcode` |
-| Header says PRINTING instead of the name | Print started from a host, not the SD menu | Expected |
+| Host print shows the idle screen | `PRINTJOB_TIMER_AUTOSTART` is off, so a host print is a "job" only if the host sends `M75` (and `M77` at the end). With `M75` it shows PRINTING, without a file name or time left | Add `M75`/`M77` to the host's start/end G-code |
 | Confirm screen says "no Cura info" | The file's header isn't Cura's, or the picked entry no longer matches its short name (card changed, other folder) | Re-open the SD menu |
 | "Print again" missing | Another file was picked and cancelled since, or the last print wasn't started from the menu | Expected |
 | Heating screen during a print | A heater is more than 3 °C (nozzle) / 2 °C (bed) below its target before the first layer | `M105` |
