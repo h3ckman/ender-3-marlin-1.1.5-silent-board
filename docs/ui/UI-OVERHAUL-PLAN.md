@@ -104,6 +104,11 @@ Keep **one: PLA at 210/65**, the same values as your profile, as a direct main-m
 
 ## 3. About, for every kind of user
 
+**Decided: one scrolling About page, no sub-pages** (mockup: `about-single-page.png`). It's built from plain menu text rows, so it costs far less than five custom pages. About 13 lines, top to bottom: firmware name and Marlin version; build commit and date; board, MCU and bootloader; drivers and baud; steps/mm; Linear Advance K and bed PID; EEPROM layout and load status; uptime and last reset cause; free RAM; USB host activity; last print (name, real time, result); last print's stalls and CPU moves/s. The page tables below list what goes into it.
+
+![About, one scrolling page](about-single-page.png)
+
+
 | Page | For | Shows |
 |---|---|---|
 | **Firmware** | Everyone | Fork name and Marlin version, **git commit and build date**, enabled features (LA K, bed PID), EEPROM layout version and whether it loaded cleanly |
@@ -182,7 +187,7 @@ Each phase is its own commit and its own flash, tested on the printer before the
 1. **Reclaim** (configuration only): drop the stock Info menu, PID number editing and ABS; set preheat to PLA 210/65. All other on-device editors stay. Low risk.
 2. **Home screen**: the five states, big digits, exception rules, Cura layer tracking and smart time left. This is the biggest piece.
 3. **Confirm screen** with Cura metadata, plus "Print again" in the main menu.
-4. **About** pages and USB host activity; fork name in `M115`.
+4. **About**: one scrolling page (no sub-pages) and USB host activity; fork name in `M115`.
 5. **Menu restructure**: Filament, Maintenance, paused-print items, progress for autotune and tramming, chimes, cooling helper, first-layer helper.
 6. **Optional**: PRINTCOUNTER with service reminders, only if the earlier phases come in under estimate or the capabilities report goes.
 
