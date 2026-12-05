@@ -47,7 +47,7 @@ All numbers are measured builds unless marked *estimate*. My estimates for new c
 
 **Phase 4 measured so far:** the engine is ~1,350 bytes and a row is 16. A converted menu loses ~60–70% of its code once the engine is paid for. The remaining candidates (temperature, tune, preheat settings, filament, advanced settings, configuration, motion) are ~7 KB of code, so the whole phase should free **~6–7 KB in total, not 12 KB**. The menus with many runtime conditions (main, tune, motion) need the engine to hide rows, which costs a little more per row.
 
-**Not yet checked:** the converted menus in the simulator. The firmware in `firmware/` stays at round 2 (`065e13b`) until you've looked.
+**Checked in the simulator (2026-12-05):** you clicked through and it works. `firmware/` and the ISP image now hold build `ae48feb` (126,898 bytes).
 
 Phase 2 cost **3,944 bytes against ~2,450 estimated** (1.6×). Not done from phase 2: levelling progress ("Corner 2/4"), for lack of flash. It waits for phase 4.
 

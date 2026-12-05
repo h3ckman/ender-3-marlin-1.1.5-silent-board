@@ -173,7 +173,8 @@ The bootloader was confirmed on 2026-12-04 as **Optiboot at 115200** (FW 4.5, si
 
 | Build | Flash | RAM |
 |---|---|---|
-| **Round 2: queue 32, status screen round 2, halt screen** (current `firmware/ender3pro-v115-marlin2.1.3.hex`, `065e13b`; `-isp-full.hex` adds Optiboot) | **128,630 (394 free of 129,024)** | **6,946 (42.4%)** |
+| **Round 2 + table menus step 1** (current `firmware/ender3pro-v115-marlin2.1.3.hex`, `ae48feb`; `-isp-full.hex` adds Optiboot) | **126,898 (2,126 free of 129,024)** | **6,930 (42.3%)** |
+| Round 2: queue 32, status screen round 2, halt screen (`065e13b`) | 128,630 (394 free) | 6,946 (42.4%) |
 | Main build, LA compiled out (`97a9f43`) | 124,684 (4,340 free) | 5,406 (33.0%) |
 | LA build, LCD overhaul, below 0x1F800 (`f3c508c`) | 128,866 | 5,591 |
 | LA build, LCD overhaul, commit `3c92ca0` (flashed 2026-12-05; **reached 0x1F800, bricked the USB bootloader**) | 129,550 | 5,591 |
