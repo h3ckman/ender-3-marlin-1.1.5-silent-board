@@ -57,7 +57,16 @@ All numbers are measured builds unless marked *estimate*. My estimates for new c
 | **Knob = live Z on layer 1** | ~200 *est.* | Turning the knob on the print screen during the first layer adjusts Z (the squish), then goes back to speed |
 | **Cooling countdown** | ~300 *est.* | Done screen: "bed 49° — safe in ~3 min", chime at 35 °C |
 | **Autotune and levelling progress** | ~400 *est.* | "Cycle 3/8", "Corner 2/4" instead of a frozen screen |
-| **Print counter + service reminders** | +1,772 | Prints, hours, filament; "lubricate rods every 200 h" |
+
+**Look and feel** (replaces the print counter, which isn't wanted). Every item gets a pixel mockup with `tools/lcd_mockup` before any code:
+
+| Feature | Flash | What it does |
+|---|---|---|
+| **Icons** | ~250 *est.* | 8×8 pictograms for nozzle, bed, fan, clock and layer on the status screens, replacing the text labels. Cleaner, and frees characters for numbers. |
+| **Temperature sparkline** | ~450 *est.*, 64 B RAM | A tiny graph of the last minute of nozzle temperature on the heating and printing screens. You can see the PID holding steady, or a fan kick, at a glance. |
+| **Error screens that say what to do** | ~500 *est.* | Marlin's halt messages ("Thermal runaway", "MINTEMP", "Heating failed") become a full screen with the likely cause and the next step, e.g. "Nozzle didn't heat: check heater and thermistor wires, then power-cycle". Safety, and less guesswork at 2 a.m. |
+| **Startup splash** | ~150 *est.* | One second of "ENDER-3 PRO" in big digits with the build commit, using the existing font (the old 3 s bitmap splash cost ~900). |
+| **Event sounds** | ~100 *est.* | Distinct tones for first layer done, print done, and an error alarm that repeats until you click. |
 
 **Deferred: cancel objects** (`M486`, +1,336). It cancels one failed mini on a multi-mini plate and keeps printing the rest. You usually print one at a time, so it waits until there's spare flash (after phase 4) or the habit changes.
 
@@ -109,13 +118,13 @@ Also needed for a host:
 | Now (LA out) | 4,340 |
 | Phase 0 fuse (optional) | 5,364 |
 | Phase 1 (code changes, *est.*) | ~5,100 |
-| Phase 2: four features (~2,700 incl. estimates) | ~2,400 |
-| Phase 3: OctoPrint pack (~700) | ~1,700 |
-| Phase 4: menu engine (*est.* +12,000) | ~13,700 |
-| Phase 5: pause / filament change (5,792) | ~7,900 |
-| Optional: cancel objects (1,336) | ~6,600 |
+| Phase 2: three features + look and feel (~2,350 incl. estimates) | ~2,750 |
+| Phase 3: OctoPrint pack (~700) | ~2,050 |
+| Phase 4: menu engine (*est.* +12,000) | ~14,050 |
+| Phase 5: pause / filament change (5,792) | ~8,250 |
+| Optional: cancel objects (1,336) | ~6,900 |
 
-Without phase 4, phases 0–3 fit with ~1.7 KB to spare. Pause/filament change needs phase 4.
+Without phase 4, phases 0–3 fit with ~2 KB to spare. With my estimates running 2× low, that's about even. Pause/filament change needs phase 4.
 
 ## Order
 
@@ -127,7 +136,7 @@ Without phase 4, phases 0–3 fit with ~1.7 KB to spare. Pause/filament change n
 
 ## Questions
 
-1. Which phase 2 features matter most to you?
+1. Which phase 2 items matter most to you?
 2. OK with the fuse change in phase 0? It's +1 KB, done with the programmer attached.
 
-*Answered: usually one mini per plate, so cancel objects is deferred.*
+*Answered: usually one mini per plate, so cancel objects is deferred. Print counter not wanted; its space goes to look and feel.*
