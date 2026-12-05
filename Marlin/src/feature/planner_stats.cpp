@@ -143,14 +143,14 @@ void PlannerStats::report() {
   for (uint8_t i = 0; i < PSP_COUNT; ++i) sin[i] = starves_in[i];
   if (was_enabled) stepper.wake_up();
 
-  SERIAL_ECHOLNPGM("Planner stats: blocks ", blocks, " low ", low_blocks, " slowed ", slowed_blocks);
-  SERIAL_ECHOLNPGM("  starves ", s, " (", sms, " ms total, max ", smax, " ms)"
+  SERIAL_ECHOLNPGM("Planner: blocks ", blocks, " low ", low_blocks, " slowed ", slowed_blocks);
+  SERIAL_ECHOLNPGM(" starves ", s, " (", sms, "ms, max ", smax, "ms)"
                    " during lcd ", sin[PSP_LCD], " heat ", sin[PSP_HEAT], " read ", sin[PSP_READ],
                    " gcode ", sin[PSP_GCODE], " other ", sin[PSP_OTHER], "; cmd queue empty ", sq);
-  SERIAL_ECHOLNPGM("  sync stops ", sy, " long stops ", ls, "; max ms idle ", max_idle_ms, " lcd ", max_lcd_ms);
-  SERIAL_ECHOLNPGM("  cpu per move: avg ", move_count ? move_us_sum / move_count : 0, " us (max ", max_move_us,
-                   "), planning avg ", plan_count ? plan_us_sum / plan_count : 0, " us (max ", max_plan_us,
-                   "); sustainable ", moves_per_sec(), " moves/s");
+  SERIAL_ECHOLNPGM(" sync ", sy, " long ", ls, "; max ms idle ", max_idle_ms, " lcd ", max_lcd_ms);
+  SERIAL_ECHOLNPGM(" cpu/move avg ", move_count ? move_us_sum / move_count : 0, " us (max ", max_move_us,
+                   "), plan avg ", plan_count ? plan_us_sum / plan_count : 0, " us (max ", max_plan_us,
+                   "); max ", moves_per_sec(), " moves/s");
 }
 
 void PlannerStats::job_end() {

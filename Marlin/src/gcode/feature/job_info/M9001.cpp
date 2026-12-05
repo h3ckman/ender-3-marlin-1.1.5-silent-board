@@ -30,11 +30,11 @@
  * (for debugging the screen: compare with the file's Cura comments).
  */
 void GcodeSuite::M9001() {
-  SERIAL_ECHOLNPGM("Job \"", JobInfo::name, "\" result ", JobInfo::result, " show_done ", JobInfo::show_done);
-  SERIAL_ECHOLNPGM("  cura total ", JobInfo::cura_total, " elapsed ", JobInfo::cura_elapsed,
-                   "  real layer0 ", JobInfo::real_layer0, " mark ", JobInfo::real_mark, " now ", print_job_timer.duration());
-  SERIAL_ECHOLNPGM("  layer ", JobInfo::layer, "/", JobInfo::layer_count, "  filament cm ", JobInfo::filament_cm,
-                   "  left s ", JobInfo::remaining(), "  last duration ", JobInfo::last_duration);
+  SERIAL_ECHOLNPGM("Job \"", JobInfo::name, "\" res ", JobInfo::result, " done ", JobInfo::show_done);
+  SERIAL_ECHOLNPGM(" cura ", JobInfo::cura_total, " el ", JobInfo::cura_elapsed,
+                   " real l0 ", JobInfo::real_layer0, " mark ", JobInfo::real_mark, " now ", print_job_timer.duration());
+  SERIAL_ECHOLNPGM(" layer ", JobInfo::layer, "/", JobInfo::layer_count, " fil cm ", JobInfo::filament_cm,
+                   " left ", JobInfo::remaining(), " last ", JobInfo::last_duration);
 }
 
 #endif // ENDER_STATUS_SCREEN

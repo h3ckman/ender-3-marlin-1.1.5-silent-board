@@ -4210,10 +4210,10 @@
  * M115 - Report capabilities. Disable to save ~1150 bytes of flash.
  *        Some hosts (and serial TFT displays) rely on this feature.
  */
-//#define CAPABILITIES_REPORT // Off for flash (LCD overhaul): hosts still work, without feature auto-detection
+#define CAPABILITIES_REPORT          // M115 (needed for M115 at all: firmware name, version and commit)
 #if ENABLED(CAPABILITIES_REPORT)
   // Include capabilities in M115 output
-  #define EXTENDED_CAPABILITIES_REPORT
+  //#define EXTENDED_CAPABILITIES_REPORT // Off for flash (LCD overhaul): hosts still work, without the long Cap: list
   #if ENABLED(EXTENDED_CAPABILITIES_REPORT)
     //#define M115_GEOMETRY_REPORT
   #endif

@@ -37,7 +37,7 @@
 #ifndef GIT_REV
   #define GIT_REV "?"  // Set by buildroot/share/PlatformIO/scripts/git-rev.py for the melzi_optiboot envs
 #endif
-#define DETAILED_BUILD_VERSION SHORT_BUILD_VERSION " h3ckman/ender3pro-v115 " GIT_REV
+#define DETAILED_BUILD_VERSION SHORT_BUILD_VERSION " h3ckman " GIT_REV
 
 /**
  * The STRING_DISTRIBUTION_DATE represents when the binary file was built,
