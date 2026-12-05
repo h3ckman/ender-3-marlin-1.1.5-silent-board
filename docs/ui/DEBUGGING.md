@@ -12,7 +12,11 @@ How to find out why a screen shows what it shows, on the printer and on the Mac.
 | Confirm screen details | The first 2 KB of the picked file, read before printing | `CardReader::scanFileEntryComments()` |
 | "real ~" on the confirm screen | The last finished print's real time ÷ Cura's estimate (includes heating, so it errs long; lost at power-off) | `JobInfo::last_ratio_pct` |
 | Stalls, cpu moves/s | Planner stats | `planner_stats.cpp`, `M9000` |
-| Bottom line while printing | In order: abnormal speed/flow/stalls (inverted) > a status message under 10 s old > layer-1 hint > "took x of ~y" | `S_PRINTING` case |
+| Bottom line while printing | In order: abnormal speed/flow/stalls (inverted) > a status message under 10 s old > layer 1: "knob sets Z" and the live-Z total > elapsed / ~expected total | `S_PRINTING` case |
+| Sparkline | Nozzle temperature once a second while the status screen is showing (bed during a bed autotune) | `spark_sample()`, `sparkline()` |
+| Autotune layout | `JobInfo::tune_*`, set by `PID_autotune()` while it runs | `TuneMark` in `temperature.cpp` |
+| Live Z total | Babysteps added by the knob on layer 1 | `MarlinUI::update()` in `marlinui.cpp`, `JobInfo::z_adj_um()` |
+| Halt screen advice | Which message Marlin halted with (compared by address with the language strings) | `ender_draw_kill_screen()` |
 
 ## On the printer
 
@@ -43,6 +47,10 @@ pio device monitor -p /dev/cu.usbserial-2140 -b 115200 --echo --eol LF
 | "Print again" missing | Another file was picked and cancelled since, or the last print wasn't started from the menu | Expected |
 | Heating screen during a print | A heater is more than 3 °C (nozzle) / 2 °C (bed) below its target before the first layer | `M105` |
 | Done screen stays | It stays until the knob is clicked | Click |
+| Knob changes speed on the first layer | The file has no Cura `;LAYER:` comments, so the layer is unknown | `grep -c ";LAYER:" file.gcode` |
+| Halt screen says "Stopped" or a plain message | A halt other than the four heater errors (e.g. `M112`) | Serial log shows the reason |
+| Alarm keeps beeping | It sounds until the knob is clicked; the printer stays halted | Click, then power-cycle |
+| Sparkline flat or empty | Only sampled while the status screen shows; it restarts filling after time in menus | Expected |
 
 ## On the Mac (no printer needed)
 

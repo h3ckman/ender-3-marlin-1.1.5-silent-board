@@ -66,7 +66,7 @@ If it doesn't sync: unplug USB, wait 5 s, plug it back in, and retry. Make sure 
 | File | What it is |
 |---|---|
 | `ender3pro_backup_2020.hex` | Full 128 KB flash dump, including the Optiboot bootloader. Archive copy. |
-| `ender3pro_backup_2020_app.hex` | Application only (129,216 bytes, below 0x1FC00). **Use this one to roll back.** |
+| `ender3pro_backup_2020_app.hex` | Application only (129,216 bytes, below 0x1FC00). **Use this one to roll back.** Its last 192 bytes reach past 0x1F800, where resets start; they're a data table with no jumps or writes (disassembled 2026-12-05), so the chip slides through them into Optiboot. That's why it ran fine for years. |
 | `SHA256SUMS` | Checksums for both files |
 
 It was verified three ways:

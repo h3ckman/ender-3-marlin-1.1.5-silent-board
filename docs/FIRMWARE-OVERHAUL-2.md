@@ -34,6 +34,21 @@ All numbers are measured builds unless marked *estimate*. My estimates for new c
 | Text formatting (`printf`) | ~2,700 |
 | Planner stats + Cura job info | ~2,400 |
 
+## Progress (measured)
+
+| Step | Commit | Flash | Free | RAM | Notes |
+|---|---|---|---|---|---|
+| Start (LA out) | `97a9f43` | 124,684 | 4,340 | 5,406 | |
+| 1. Planner queue 32 | `8190ae9` | 124,686 | 4,338 | 6,734 | +1,328 RAM (*est.* 1,143) |
+| 2a. Status screen round 2 | `49f4b4c` | 127,768 | 1,256 | 6,934 | Icons, sparkline, splash, live Z, autotune progress, cooling countdown, sounds: +3,082 (*est.* ~1,950) |
+| 2b. Halt screen + alarm | `065e13b` | 128,630 | **394** | 6,946 | +866 (*est.* ~500), after trimming 416 bytes from 2a/2b |
+
+Phase 2 cost **3,944 bytes against ~2,450 estimated** (1.6×). Not done from phase 2: levelling progress ("Corner 2/4"), for lack of flash. It waits for phase 4.
+
+**What this means for the order:** with 394 bytes free, the OctoPrint pack (~700) doesn't fit as it stands. Phase 3 is built as a switch that's off by default, with its cost measured. Turning it on needs the phase 0 fuse change (+1,024) or phase 4.
+
+**Checked on the Mac:** the firmware and the desktop simulator build, and the host test covers the live-Z conversion. **Not yet checked:** the new screens in the simulator window (you run it; see `docs/ui/SIMULATOR.md`) and on the printer (after ISP recovery).
+
 ## Phases
 
 ### 0. Recovery, and 1 KB back (when the USBasp arrives)
@@ -115,16 +130,15 @@ Also needed for a host:
 
 | Step | Free after |
 |---|---|
-| Now (LA out) | 4,340 |
-| Phase 0 fuse (optional) | 5,364 |
-| Phase 1 (code changes, *est.*) | ~5,100 |
-| Phase 2: three features + look and feel (~2,350 incl. estimates) | ~2,750 |
-| Phase 3: OctoPrint pack (~700) | ~2,050 |
-| Phase 4: menu engine (*est.* +12,000) | ~14,050 |
-| Phase 5: pause / filament change (5,792) | ~8,250 |
-| Optional: cancel objects (1,336) | ~6,900 |
+| After phases 1 and 2 (**measured**) | **394** |
+| Phase 0 fuse (optional) | 1,418 |
+| Phase 3: OctoPrint pack (~700, switch on) | ~700 |
+| Phase 4: menu engine (*est.* +12,000) | ~12,700 |
+| Phase 5: pause / filament change (5,792) | ~6,900 |
+| Levelling progress (*est.* ~400) | ~6,500 |
+| Optional: cancel objects (1,336) | ~5,200 |
 
-Without phase 4, phases 0–3 fit with ~2 KB to spare. With my estimates running 2× low, that's about even. Pause/filament change needs phase 4.
+Everything after phase 3 needs phase 4. If phase 4 frees less than estimated, phase 5 is the first thing to drop.
 
 ## Order
 
@@ -136,7 +150,6 @@ Without phase 4, phases 0–3 fit with ~2 KB to spare. With my estimates running
 
 ## Questions
 
-1. Which phase 2 items matter most to you?
-2. OK with the fuse change in phase 0? It's +1 KB, done with the programmer attached.
+1. OK with the fuse change in phase 0? It's +1 KB, done with the programmer attached.
 
-*Answered: usually one mini per plate, so cancel objects is deferred. Print counter not wanted; its space goes to look and feel.*
+*Answered: usually one mini per plate, so cancel objects is deferred. Print counter not wanted; its space goes to look and feel. All phase 2 items were built, except levelling progress.*

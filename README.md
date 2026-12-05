@@ -79,7 +79,7 @@ avrdude -v -p m1284p -c arduino -P /dev/cu.usbserial-120 -b 115200 -D -U flash:w
 
 After any flash to a different Marlin version, reset the EEPROM: choose **Reset** on the LCD prompt, or send `M502` then `M500`.
 
-**Build size:** the build uses 124,684 of **129,024** bytes of flash (Linear Advance compiled out) and 5,406 of 16,384 bytes of RAM. The limit is 129,024, not 130,048: on this board resets start at 0x1F800, and firmware must stay below it (see CHANGES.md, Bootloader boundary).
+**Build size:** the build uses 128,630 of **129,024** bytes of flash (394 free; Linear Advance compiled out) and 6,946 of 16,384 bytes of RAM. The limit is 129,024, not 130,048: on this board resets start at 0x1F800, and firmware must stay below it (see CHANGES.md, Bootloader boundary).
 
 ## Status
 
@@ -92,7 +92,9 @@ After any flash to a different Marlin version, reset the EEPROM: choose **Reset*
   - `M20` showed the real cause: three files on the card share the short name `CE3PRO~4.GCO`. The fix that opens the picked directory entry is flashed (build in `firmware/`), and picking the grotes file now prints the grotes file. Confirmed on the printer.
 - **2026-12-05:** flashed the build now in `firmware/` (planner stats with CPU timing, review fixes, bed PID; 127,756 bytes) and verified it by reading it back.
 - **2026-12-05:** built the LCD overhaul (commit `3c92ca0`), reviewed independently and fixed, flashed and verified (129,550 bytes). It worked until a power cycle, then the screen stayed blank and the USB bootloader stopped answering: the build had reached 0x1F800, where this board starts after a reset. **The board needs an ISP flash to recover** ([docs/RECOVERY-ISP.md](docs/RECOVERY-ISP.md)); a USBasp is on order. The build is now capped below 0x1F800 and pads the gap with a jump to Optiboot.
+- **2026-12-05 (not flashed; the board needs ISP recovery first):** round 2, [docs/FIRMWARE-OVERHAUL-2.md](docs/FIRMWARE-OVERHAUL-2.md). A 32-move planner queue; icons, a temperature sparkline, a splash, live Z on the first layer (the knob sets the squish), autotune progress, a cooling countdown on the Done screen, new sounds; a halt screen that says what to do, with an alarm until you click. Build `065e13b` in `firmware/`, 128,630 bytes.
 - **Still to do:**
+  - Recover the board with the USBasp ([docs/RECOVERY-ISP.md](docs/RECOVERY-ISP.md)); the ISP image already contains round 2.
   - Walk through each new screen (idle, preheat, a short SD print, done, About, the confirm screen, Filament, Maintenance).
   - After the 2026-12-05 flash: `M502`, `M500`, bed autotune `M303 E-1 S65 C8 U1`, `M500`. Print the plaque and read the stats line on the LCD (or `M9000`).
   - A normal print at K = 0 to confirm the extruder runs reliably.
