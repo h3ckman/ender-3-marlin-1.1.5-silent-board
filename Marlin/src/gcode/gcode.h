@@ -358,7 +358,6 @@
  * M997 - Perform in-application firmware update
  * M999 - Restart after being stopped by error
  * M9000 - Report planner stats for this print. 'M9000 R' resets them. (Requires PLANNER_STATS)
- * M9001 - Report the status screen's job info. (Requires ENDER_STATUS_SCREEN)
  * M7422 - Dump the Creality v4.2.x bootloader info page. (Requires CREALITY_BOOTLOADER_INFO_DUMP)
  *
  * D... - Custom Development G-code. Add hooks to "gcode_D.cpp" for developers to test features. (Requires MARLIN_DEV_MODE)
@@ -1406,9 +1405,6 @@ private:
     static void M9000();
   #endif
 
-  #if ENABLED(ENDER_STATUS_SCREEN)
-    static void M9001();
-  #endif
 
   #if DGUS_LCD_UI_MKS
     static void M1002();

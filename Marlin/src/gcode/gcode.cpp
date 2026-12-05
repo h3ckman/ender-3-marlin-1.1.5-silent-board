@@ -1177,10 +1177,6 @@ void GcodeSuite::process_parsed_command(bool no_ok/*=false*/) {
         case 1000: M1000(); break;                                // M1000: [INTERNAL] Resume from power-loss
       #endif
 
-      #if ENABLED(ENDER_STATUS_SCREEN)
-        case 9001: M9001(); break;                                // M9001: Status screen job info
-      #endif
-
       #if ENABLED(PLANNER_STATS)
         case 9000: M9000(); break;                                // M9000: Planner stats for this print
       #endif
