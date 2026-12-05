@@ -10,6 +10,16 @@ The build limit was 130,048 bytes, which assumes the boot section starts at 0x1F
 
 **Until it's recovered:** if the screen is blank, switch the printer off. The chip is running garbage with no thermal protection. If the normal UI shows, Marlin is running properly.
 
+### Using the printer before the ISP fix
+
+Whether a power-up reaches Marlin depends on leftover register and RAM contents. Powering up from the printer's supply has been failing, while powering up over USB has worked:
+
+1. Quit Cura (its USB printing opens the port, which restarts the board). Printer power **off**.
+2. Plug USB into the Mac and watch the screen. If it stays blank, unplug, wait 5 s, plug in again. Repeat until the normal UI shows.
+3. Switch the printer **on**. The board keeps running; this doesn't restart it.
+4. Unplug USB. Tested 2026-12-05: this doesn't restart it either.
+5. Print from SD, staying within earshot. If the screen ever goes blank, switch the printer off.
+
 ## What you need
 
 - A **USBasp** programmer with a **10-pin to 6-pin adapter**
