@@ -2822,7 +2822,7 @@
 #if ALL(HAS_MEDIA, DIRECT_STEPPING)
   #define BLOCK_BUFFER_SIZE  8
 #elif HAS_MEDIA
-  #define BLOCK_BUFFER_SIZE 16
+  #define BLOCK_BUFFER_SIZE 32  // Ender: was 16. More look-ahead and stall buffer on dense detail; +1.1 KB RAM. Check `Cap`/plan time in M9000 after prints and go back to 16 if planning gets slower.
 #else
   #define BLOCK_BUFFER_SIZE 16
 #endif
