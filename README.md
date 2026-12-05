@@ -92,7 +92,7 @@ After any flash to a different Marlin version, reset the EEPROM: choose **Reset*
 - **Still to do:**
   - Flash the new build, then `M502`, `M500`, bed autotune `M303 E-1 S65 C8 U1`, `M500`. Print the plaque and read the stats line on the LCD (or `M9000`).
   - A normal print at K = 0 to confirm the extruder runs reliably.
-  - Tune K with the chevron plate `calibration/kfactor.gcode` (see FLASHING.md), then put `M900 K…` in Cura's start G-code and turn coasting off.
+  - Tune K with `calibration/kfactor-raised.gcode`, Marlin's K-factor line test raised on a base plate (see FLASHING.md), then put `M900 K…` in Cura's start G-code and turn coasting off.
   - Optional: retune PID for the all-metal hotend with `M303 E0 S210 C8 U1`, then `M500`.
   - Cura profile: `cura/Alex Minis v2 0.12mm Ender 3 Pro.curaprofile` is the newer profile with the ooze-causing changes taken back out (flow 90 %, 6.5 mm retraction at 35 mm/s, no retraction limit, no coasting, normal mesh resolution). `cura/profile/` has the same settings as text.
   - In Cura: temperature tower, flow and retraction tower calibration.
