@@ -182,11 +182,14 @@ Each phase is its own commit and its own flash, tested on the printer before the
 - Check on the printer.
 - Optional: Marlin's desktop simulator (MarlinSimUI) shows the real LCD in a window, so screens can be checked without flashing. It needs `brew install sdl2 sdl2_net glm` and a download, which you'd run. Worth it from phase 2 on.
 
+## Decided
+- **Keep the on-device settings editors** (velocity, acceleration, jerk, steps/mm, home offsets, preheat presets, Initialize EEPROM, Tune → Advance K): no `SLIM_LCD_MENUS`.
+- **Drop typing PID numbers on the knob**: autotune is enough (`M301`/`M304` still set them).
+
 ## Questions for you
 1. Do you print PETG (or anything besides PLA)? That decides the second preheat item.
 2. Do you plan to run a host (OctoPrint or similar) on this printer? That decides whether to keep the capabilities report (1.2 KB).
 3. PRINTCOUNTER with service reminders: worth giving up the capabilities report (and so host auto-detection) for? Otherwise it doesn't fit.
-5. Keep typing PID numbers on the knob too? Then the plan needs the capabilities report off (no host) to fit.
 4. Anything in the mockups you'd lay out differently? The tooling makes changes cheap.
 
 ## Editing the mockups
