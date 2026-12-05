@@ -78,7 +78,7 @@ avrdude -v -p m1284p -c arduino -P /dev/cu.usbserial-120 -b 115200 -D -U flash:w
 
 After any flash to a different Marlin version, reset the EEPROM: choose **Reset** on the LCD prompt, or send `M502` then `M500`.
 
-**Build size:** the LA build uses 130,036 bytes of flash (12 bytes short of Optiboot's 130,048) and 5,591 of 16,384 bytes of RAM. Any further feature needs something removed first.
+**Build size:** the LA build uses 129,550 bytes of flash (498 bytes short of Optiboot's 130,048) and 5,591 of 16,384 bytes of RAM. Room for small fixes; a new feature needs something removed first.
 
 ## Status
 
@@ -90,7 +90,7 @@ After any flash to a different Marlin version, reset the EEPROM: choose **Reset*
   - Found that the SD menu could print a different file than the one confirmed. Forked Marlin. The first fix attempt was flashed and didn't help.
   - `M20` showed the real cause: three files on the card share the short name `CE3PRO~4.GCO`. The fix that opens the picked directory entry is flashed (build in `firmware/`), and picking the grotes file now prints the grotes file. Confirmed on the printer.
 - **2026-12-05:** flashed the build now in `firmware/` (planner stats with CPU timing, review fixes, bed PID; 127,756 bytes) and verified it by reading it back.
-- **2026-12-05:** built the LCD overhaul (`firmware/`, commit `8c8b1a0`), reviewed independently and fixed. **Not flashed yet.**
+- **2026-12-05:** built the LCD overhaul (`firmware/`, commit `3c92ca0`), reviewed independently and fixed. **Not flashed yet.**
 - **Still to do:**
   - Flash the LCD overhaul build and walk through each screen (idle, preheat, a short SD print, done, About, the confirm screen, Filament, Maintenance).
   - After the 2026-12-05 flash: `M502`, `M500`, bed autotune `M303 E-1 S65 C8 U1`, `M500`. Print the plaque and read the stats line on the LCD (or `M9000`).

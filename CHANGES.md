@@ -68,7 +68,7 @@ The example already matches the remaining handoff values: max acceleration `{500
 | `PID_EDIT_MENU` | on | off | Autotune is enough; `M301`/`M304` still set values (saves ~2 KB) |
 | `PREHEAT_2_*` (ABS) | ABS 240/75 | removed | Open-frame printer; frees flash |
 | `PREHEAT_1` | PLA 210/60, fan 255 | **210/65, fan 0** | Matches the Cura profile; no part fan while preheating |
-| `ENDER_STATUS_SCREEN` | – | **on** | New state-based home screen, confirm screen, Print again, About, `M9001` |
+| `ENDER_STATUS_SCREEN` | – | **on** | New state-based home screen, confirm screen, Print again, About |
 | `CUSTOM_MENU_MAIN` | off | **"Filament"**: Purge 50mm, Unload then pull | |
 | `CUSTOM_MENU_CONFIG` | off | **"Maintenance"**: park + heat 240 for a nozzle swap, autotune nozzle / bed PID, E-steps 100 mm test | |
 | `HOST_KEEPALIVE_FEATURE`, `AUTO_REPORT_TEMPERATURES`, `EXTENDED_CAPABILITIES_REPORT` | on | off | Host-only extras, off to fit the menus. A host still works by polling `M105`; `M115` (basic) stays. |
@@ -125,7 +125,7 @@ Marlin already holds back LCD redraws while the queue holds less than twice the 
 - **About printer**, one scrolling page: firmware and commit, hardware, E-steps, K, uptime and reset cause, free RAM, USB host activity, last print.
 - **`M115`** reports `2.1.3 h3ckman/ender3pro-v115 <commit>` and this repo's URL (`buildroot/share/PlatformIO/scripts/git-rev.py` adds the commit, with "+" for uncommitted changes).
 - **Chimes** (menu preheat done; print done) and a **layer-1 hint** for live Z babystepping.
-- **Debugging:** `M9001` dumps the screen's job info; `tools/ui_tests/run_jobinfo_test.sh` runs the real parsing code on a Cura file on the Mac. See `docs/ui/DEBUGGING.md`.
+- **Debugging:** `tools/ui_tests/run_jobinfo_test.sh` runs the real parsing code on a Cura file on the Mac. See `docs/ui/DEBUGGING.md`.
 
 ## Decided against
 - **Mesh bed leveling.** You level manually with your own G-code.
@@ -141,8 +141,8 @@ The bootloader was confirmed on 2026-12-04 as **Optiboot at 115200** (FW 4.5, si
 
 | Build | Flash | RAM |
 |---|---|---|
-| **LA build, LCD overhaul** (current `firmware/`, commit `8c8b1a0`) | **130,036 (99.99%)** | **5,591 (34.1%)** |
-| No-LA build, LCD overhaul (current `firmware/`) | 125,830 (96.8%) | 5,406 (33.0%) |
+| **LA build, LCD overhaul** (current `firmware/`, commit `3c92ca0`) | **129,550 (99.6%, 498 free)** | **5,591 (34.1%)** |
+| No-LA build, LCD overhaul (current `firmware/`) | 125,364 (96.4%) | 5,406 (33.0%) |
 | LA build, planner stats + bed PID (flashed 2026-12-05) | 127,756 (98.2%) | 5,231 (31.9%) |
 | LA build, SD fix + planner stats (first version) | 125,378 (96.4%) | 5,169 (31.5%) |
 | LA build, with the directory-entry SD fix (flashed 2026-12-04) | 123,768 (95.2%) | 5,119 (31.2%) |

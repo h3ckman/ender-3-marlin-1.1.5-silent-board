@@ -1,6 +1,6 @@
 # Debugging the LCD overhaul
 
-How to find out why a screen shows what it shows, on the printer and on the Mac.
+How to find out why a screen shows what it shows, on the printer and on the Mac. (There was an `M9001` that dumped the screen's job info; it was removed for flash, because the Mac host test runs the same code on the same file.)
 
 ## Where each value comes from
 
@@ -26,7 +26,6 @@ pio device monitor -p /dev/cu.usbserial-2140 -b 115200 --echo --eol LF
 
 | Command | Shows |
 |---|---|
-| `M9001` | What the status screen knows: name, result, Cura total and elapsed, real time marks, layer, filament, time left, last print |
 | `M9000` | Planner stats: stalls and what caused them, CPU time per move |
 | `M115` | Firmware version with the git commit it was built from (`Marlin 2.1.3 h3ckman <commit>`, "+" if built with uncommitted changes) |
 | `M503` | All saved settings |
@@ -36,8 +35,8 @@ pio device monitor -p /dev/cu.usbserial-2140 -b 115200 --echo --eol LF
 
 | You see | Likely cause | Check |
 |---|---|---|
-| Time left `-:--` | The file has no Cura comments (another slicer, or printing from a host over USB, which doesn't pass comments) | `M9001`: `cura 0` |
-| Time left jumps early in a print | Normal for the first minute: until Cura's clock passes 60 s it uses Cura's estimate unscaled | `M9001` `elapsed` |
+| Time left `-:--` | The file has no Cura comments (another slicer, or printing from a host over USB, which doesn't pass comments) | `grep -c TIME_ELAPSED file.gcode` (0 = no Cura comments) |
+| Time left jumps early in a print | Normal for the first minute: until Cura's clock passes 60 s it uses Cura's estimate unscaled | The Mac host test shows the same on the file |
 | No LAYER line | No `;LAYER_COUNT:` in the file | `grep LAYER_COUNT file.gcode` |
 | Host print shows the idle screen | `PRINTJOB_TIMER_AUTOSTART` is off, so a host print is a "job" only if the host sends `M75` (and `M77` at the end). With `M75` it shows PRINTING, without a file name or time left | Add `M75`/`M77` to the host's start/end G-code |
 | Confirm screen says "no Cura info" | The file's header isn't Cura's, or the picked entry no longer matches its short name (card changed, other folder) | Re-open the SD menu |
@@ -59,5 +58,5 @@ Screen layouts are drawn pixel-for-pixel by `tools/lcd_mockup/` (see `UI-OVERHAU
 
 ## Going back
 
-- **Stock status screen:** comment out `#define ENDER_STATUS_SCREEN` in `Marlin/Configuration_adv.h` and rebuild. The confirm screen, Print again, About and `M9001` go with it; the custom Filament/Maintenance menus stay.
+- **Stock status screen:** comment out `#define ENDER_STATUS_SCREEN` in `Marlin/Configuration_adv.h` and rebuild. The confirm screen, Print again and About go with it; the custom Filament/Maintenance menus stay.
 - **Previous firmware:** the hex files in `firmware/` are committed with each release; check out an earlier commit's `firmware/` and flash it (see `FLASHING.md`).

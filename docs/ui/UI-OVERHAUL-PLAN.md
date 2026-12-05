@@ -184,8 +184,9 @@ Estimate: 500 bytes beyond the status screen itself.
 | 5. Chimes, first-layer hint | 129,880 | +140 | |
 | Review fixes (incl. print job autostart off) | 129,844 | -36 | |
 | `M115` restored with fork name and commit; shorter debug labels | 130,036 | +192 | |
+| `M9001` removed (the Mac host test covers it) | 129,550 | -486 | |
 
-**12 bytes are left.** An independent review before flashing found and we fixed: a duplicate "Print from SD" item, the Filament/Maintenance scripts being offered while a print is paused, an `M109` in a script starting a print job nothing ended, host prints showing stale data, three small buffer overruns, and `M115` not existing at all once `CAPABILITIES_REPORT` was off. Estimates ran 2-3x low for anything that formats text. To fit phase 5, host-only options went off: `HOST_KEEPALIVE_FEATURE` (380), `AUTO_REPORT_TEMPERATURES` (226) and `EXTENDED_CAPABILITIES_REPORT` (basic `M115` stays). A host still works; it polls temperatures. Kept on purpose for debugging: `EEPROM_CHITCHAT` (676) and `M9001` (562).
+**498 bytes are left.** An independent review before flashing found and we fixed: a duplicate "Print from SD" item, the Filament/Maintenance scripts being offered while a print is paused, an `M109` in a script starting a print job nothing ended, host prints showing stale data, three small buffer overruns, and `M115` not existing at all once `CAPABILITIES_REPORT` was off. Estimates ran 2-3x low for anything that formats text. To fit phase 5, host-only options went off: `HOST_KEEPALIVE_FEATURE` (380), `AUTO_REPORT_TEMPERATURES` (226) and `EXTENDED_CAPABILITIES_REPORT` (basic `M115` stays). A host still works; it polls temperatures. Kept on purpose for debugging: `EEPROM_CHITCHAT` (676) and `M9001` (562).
 
 **Not built:**
 - "Safe to remove" cooling countdown, and progress for autotune and corner levelling: no flash left.
