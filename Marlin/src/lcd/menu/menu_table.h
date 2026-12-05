@@ -34,6 +34,7 @@ enum MenuRowType : uint8_t {
   MR_SUBMENU,     // fn = screen to open
   MR_ACTION,      // fn = function to call
   MR_STATIC,      // Inverted, centred title line; not selectable
+  MR_GCODE,       // value = PROGMEM G-code to queue
   // Edit rows: value, minv..maxv, fn = callback after the edit (or nullptr)
   MR_FLOAT5,      // float, 12345
   MR_FLOAT5_25,   // float, 12345 in steps of 25
@@ -68,6 +69,8 @@ struct MenuRow {
 #define MROW_BACK(L)         { GET_TEXT(L), MR_BACK, -1, nullptr, 0, 0, nullptr }
 #define MROW_STATIC(P)       { P, MR_STATIC, -1, nullptr, 0, 0, nullptr }
 #define MROW_SUBMENU(L, S)   { GET_TEXT(L), MR_SUBMENU, -1, nullptr, 0, 0, S }
+#define MROW_SUBMENU_P(P, S) { P, MR_SUBMENU, -1, nullptr, 0, 0, S }            // Label from a PROGMEM string
+#define MROW_GCODE(L, G)     { GET_TEXT(L), MR_GCODE, -1, (void*)(G), 0, 0, nullptr }
 #define MROW_SUBMENU_N(N, L, S) { GET_TEXT(L), MR_SUBMENU, N, nullptr, 0, 0, S }
 #define MROW_ACTION(L, F)    { GET_TEXT(L), MR_ACTION, -1, nullptr, 0, 0, F }
 #define MROW_EDIT(T, L, V, LO, HI, CB)       { GET_TEXT(L), MR_##T, -1, V, LO, HI, CB }

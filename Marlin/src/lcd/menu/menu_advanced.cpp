@@ -799,6 +799,49 @@ void menu_backlash();
 
 #endif // EDITABLE_STEPS_PER_UNIT
 
+#if ENABLED(ENDER_TABLE_MENUS)
+
+  // Same items and order as upstream's menu_advanced_settings() below
+  #if HAS_HOME_OFFSET
+    static void set_home_offsets() { queue.inject(F("M428")); ui.return_to_status(); }
+  #endif
+  #if ENABLED(EEPROM_SETTINGS)
+    static void init_eeprom_confirm() {   // Upstream's CONFIRM_ITEM opens this screen
+      MenuItem_confirm::select_screen(GET_TEXT_F(MSG_BUTTON_INIT), GET_TEXT_F(MSG_BUTTON_CANCEL),
+        ui.init_eeprom, nullptr, GET_TEXT_F(MSG_INIT_EEPROM), (const char *)nullptr, F("?"));
+    }
+  #endif
+  static const MenuRow adv_settings_rows[] PROGMEM = {
+    MROW_BACK(MSG_CONFIGURATION),
+    #if HAS_HOME_OFFSET
+      MROW_ACTION(MSG_SET_HOME_OFFSETS, set_home_offsets),
+    #endif
+    MROW_SUBMENU(MSG_MAX_SPEED, menu_advanced_velocity),
+    MROW_SUBMENU(MSG_ACCELERATION, menu_advanced_acceleration),
+    MROW_EDIT(FLOAT43, MSG_JUNCTION_DEVIATION, &planner.junction_deviation_mm, 0.001f, 0.3f, TERN(HAS_LINEAR_E_JERK, planner.recalculate_max_e_jerk, nullptr)),
+    #define ADV_ROW_STEPS (2 + ENABLED(HAS_HOME_OFFSET) + 2)
+    MROW_SUBMENU(MSG_STEPS_PER_MM, menu_advanced_steps_per_mm),    // Hidden while busy
+    #if SHOW_MENU_ADVANCED_TEMPERATURE
+      MROW_SUBMENU(MSG_TEMPERATURE, menu_advanced_temperature),
+    #endif
+    #if HAS_ADV_FILAMENT_MENU
+      MROW_SUBMENU(MSG_FILAMENT, menu_advanced_filament),
+    #endif
+    #if ENABLED(EEPROM_SETTINGS)
+      MROW_SUBMENU(MSG_INIT_EEPROM, init_eeprom_confirm),
+    #endif
+  };
+
+  void menu_advanced_settings() {
+    TABLE_MENU(adv_settings_rows, marlin.printer_busy() ? _BV(ADV_ROW_STEPS) : 0);
+  }
+
+  #if ENABLED(SLIM_LCD_MENUS) || DISABLED(EDITABLE_STEPS_PER_UNIT) || !HAS_JUNCTION_DEVIATION || ANY(CLASSIC_JERK, SHAPING_MENU, BACKLASH_GCODE, SD_ABORT_ON_ENDSTOP_HIT, SD_FIRMWARE_UPDATE, PASSWORD_FEATURE, HAS_MOTOR_CURRENT_DAC, HAS_MOTOR_CURRENT_PWM, HAS_TRINAMIC_CONFIG, HAS_LIN_ADVANCE_K, X_AXIS_TWIST_COMPENSATION)
+    #error "ENDER_TABLE_MENUS: the Advanced Settings table doesn't cover these options."
+  #endif
+
+#else // !ENDER_TABLE_MENUS
+
 void menu_advanced_settings() {
   #if ANY(SHAPING_MENU, HAS_BED_PROBE, EDITABLE_STEPS_PER_UNIT)
     const bool is_busy = marlin.printer_busy();
@@ -925,5 +968,7 @@ void menu_advanced_settings() {
 
   END_MENU();
 }
+
+#endif // !ENDER_TABLE_MENUS
 
 #endif // HAS_MARLINUI_MENU

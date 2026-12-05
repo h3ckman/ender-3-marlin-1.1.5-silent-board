@@ -674,6 +674,36 @@ void menu_advanced_settings();
 
 #endif // CUSTOM_MENU_CONFIG
 
+#if ENABLED(ENDER_TABLE_MENUS)
+
+// Same items and order as upstream's menu_configuration() below
+static const char maintenance_label[] PROGMEM = CUSTOM_MENU_CONFIG_TITLE;
+static const MenuRow configuration_rows[] PROGMEM = {
+  MROW_BACK(MSG_MAIN_MENU),
+  MROW_SUBMENU_P(maintenance_label, custom_menus_configuration),     // Row 1: idle only
+  MROW_SUBMENU(MSG_ADVANCED_SETTINGS, menu_advanced_settings),
+  MROW_SUBMENU_N(MR_IDX_PRESET, MSG_PREHEAT_M_SETTINGS, _menu_configuration_preheat_settings),
+  MROW_ACTION(MSG_STORE_EEPROM, ui.store_settings),
+  MROW_ACTION(MSG_LOAD_EEPROM, ui.load_settings),                    // Last two: not while busy
+  MROW_ACTION(MSG_RESTORE_DEFAULTS, ui.reset_settings)
+};
+
+void menu_configuration() {
+  const bool busy = marlin.printer_busy();
+  constexpr uint8_t n = COUNT(configuration_rows);
+  uint16_t hide = busy ? _BV(n - 1) | _BV(n - 2) : 0;
+  if (busy || TERN0(CUSTOM_MENU_CONFIG_ONLY_IDLE, marlin.printingIsPaused())) hide |= _BV(1);
+  TABLE_MENU(configuration_rows, hide);
+}
+
+#if DISABLED(CUSTOM_MENU_CONFIG) || DISABLED(CUSTOM_MENU_CONFIG_ONLY_IDLE) || !defined(CUSTOM_MENU_CONFIG_TITLE) || DISABLED(EEPROM_SETTINGS) || ENABLED(SLIM_LCD_MENUS) || PREHEAT_COUNT != 1 \
+  || IS_KINEMATIC || HAS_HOTEND_OFFSET || HAS_MULTI_EXTRUDER || HAS_LCD_BRIGHTNESS || HAS_LCD_CONTRAST || HAS_FILAMENT_SENSOR || HAS_FANCHECK || HAS_DEBUG_MENU \
+  || ANY(CONTROLLER_FAN_MENU, DELTA_CALIBRATION_MENU, DELTA_AUTO_CALIBRATION, DUAL_X_CARRIAGE, BLTOUCH, TOUCH_MI_PROBE, HOTEND_IDLE_TIMEOUT, EDITABLE_DISPLAY_TIMEOUT, EDITABLE_HOMING_FEEDRATE, FWRETRACT, POWER_LOSS_RECOVERY, SOUND_MENU_ITEM)
+  #error "ENDER_TABLE_MENUS: the Configuration table doesn't cover these options."
+#endif
+
+#else // !ENDER_TABLE_MENUS
+
 void menu_configuration() {
   const bool busy = marlin.printer_busy();
 
@@ -805,5 +835,7 @@ void menu_configuration() {
 
   END_MENU();
 }
+
+#endif // !ENDER_TABLE_MENUS
 
 #endif // HAS_MARLINUI_MENU

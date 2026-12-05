@@ -42,6 +42,7 @@ static void row_action(const MenuRow &r) {
     case MR_BACK:       ui.go_back(); return;
     case MR_SUBMENU:    MenuItem_submenu::action(fl, r.fn); return;
     case MR_ACTION:     if (r.fn) r.fn(); return;
+    case MR_GCODE:      MenuItem_gcode::action(fl, FPSTR((PGM_P)v)); return;
     case MR_BOOL:       MenuItem_bool::action(fl, (bool*)v, r.fn); return;
     case MR_FLOAT5:     MenuItem_float5::action(fl, (float*)v, r.minv, r.maxv, r.fn); break;
     case MR_FLOAT5_25:  MenuItem_float5_25::action(fl, (float*)v, r.minv, r.maxv, r.fn); break;
@@ -62,7 +63,8 @@ static void row_draw(const bool sel, const uint8_t row, const MenuRow &r) {
   switch (r.type & ~MR_COPY) {
     case MR_BACK:       MenuItem_back::draw(sel, row, fl); break;
     case MR_SUBMENU:    MenuItem_submenu::draw(sel, row, fl); break;
-    case MR_ACTION:     MenuItem_function::draw(sel, row, fl); break;
+    case MR_ACTION:
+    case MR_GCODE:      MenuItem_function::draw(sel, row, fl); break;
     case MR_BOOL:       MenuItem_bool::draw(sel, row, fl, *(bool*)v); break;
     case MR_FLOAT5:
     case MR_FLOAT5_25:  MenuItem_float5::draw(sel, row, fl, (float*)v); break;

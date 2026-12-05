@@ -243,6 +243,31 @@ void _menu_move_distance(const AxisEnum axis, const screenFunc_t func, const int
 
 #endif
 
+#if ENABLED(ENDER_TABLE_MENUS)
+
+  #include "menu_table.h"
+
+  // Same items and order as upstream's menu_move() below
+  static void move_x() { _menu_move_distance(X_AXIS, []{ lcd_move_axis(X_AXIS); }); }
+  static void move_y() { _menu_move_distance(Y_AXIS, []{ lcd_move_axis(Y_AXIS); }); }
+  static void move_z() { _menu_move_distance(Z_AXIS, []{ lcd_move_axis(Z_AXIS); }); }
+  static const MenuRow move_rows[] PROGMEM = {
+    MROW_BACK(MSG_MOTION),
+    MROW_SUBMENU_N(X_AXIS, MSG_MOVE_N, move_x),
+    MROW_SUBMENU_N(Y_AXIS, MSG_MOVE_N, move_y),
+    MROW_SUBMENU_N(Z_AXIS, MSG_MOVE_N, move_z),
+    #if E_MANUAL
+      MROW_SUBMENU(MSG_MOVE_E, _menu_move_distance_e_maybe),
+    #endif
+  };
+  void menu_move() { TABLE_MENU(move_rows); }
+
+  #if NUM_AXES != 3 || ANY(IS_KINEMATIC, NO_MOTION_BEFORE_HOMING, HAS_SWITCHING_EXTRUDER, HAS_SWITCHING_NOZZLE, MAGNETIC_SWITCHING_TOOLHEAD, DUAL_X_CARRIAGE) || MULTI_E_MANUAL || ALL(HAS_SOFTWARE_ENDSTOPS, SOFT_ENDSTOPS_MENU_ITEM)
+    #error "ENDER_TABLE_MENUS: the Move table doesn't cover these options."
+  #endif
+
+#else // !ENDER_TABLE_MENUS
+
 void menu_move() {
   START_MENU();
   BACK_ITEM(MSG_MOTION);
@@ -325,6 +350,8 @@ void menu_move() {
 
   END_MENU();
 }
+
+#endif // !ENDER_TABLE_MENUS
 
 #define _HOME_ITEM(N) GCODES_ITEM_N(N##_AXIS, MSG_AUTO_HOME_N, F("G28" STR_##N));
 
@@ -676,6 +703,24 @@ void menu_move() {
 
 #endif // FT_MOTION_MENU
 
+#if ENABLED(ENDER_TABLE_MENUS)
+
+// Same items and order as upstream's menu_motion() below
+static const char m84_gcode[] PROGMEM = "M84";
+static const MenuRow motion_rows[] PROGMEM = {
+  MROW_BACK(MSG_MAIN_MENU),
+  MROW_SUBMENU(MSG_MOVE_AXIS, menu_move),
+  MROW_GCODE(MSG_AUTO_HOME, G28_STR),
+  MROW_GCODE(MSG_DISABLE_STEPPERS, m84_gcode)
+};
+void menu_motion() { TABLE_MENU(motion_rows); }
+
+#if ANY(INDIVIDUAL_AXIS_HOMING_SUBMENU, INDIVIDUAL_AXIS_HOMING_MENU, FT_MOTION_MENU, RESONANCE_TEST, PEN_UP_DOWN_MENU, CALIBRATION_GCODE)
+  #error "ENDER_TABLE_MENUS: the Motion table doesn't cover these options."
+#endif
+
+#else // !ENDER_TABLE_MENUS
+
 void menu_motion() {
 
   START_MENU();
@@ -738,5 +783,7 @@ void menu_motion() {
 
   END_MENU();
 } // menu_motion
+
+#endif // !ENDER_TABLE_MENUS
 
 #endif // HAS_MARLINUI_MENU
