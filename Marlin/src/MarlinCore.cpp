@@ -196,6 +196,10 @@
 #endif
 
 #if ENABLED(PLANNER_STATS)
+
+#if ENABLED(ENDER_STATUS_SCREEN)
+  #include "feature/job_info.h"
+#endif
   #include "feature/planner_stats.h"
 #endif
 
@@ -405,6 +409,7 @@ void Marlin::startOrResumeJob() {
     TERN_(SET_REMAINING_TIME, ui.reset_remaining_time());
     TERN_(HAS_PRUSA_MMU3, MMU3::operation_statistics.reset_per_print_stats());
     TERN_(PLANNER_STATS, PlannerStats::reset());
+    TERN_(ENDER_STATUS_SCREEN, JobInfo::reset());
   }
   print_job_timer.start();
 }
@@ -418,6 +423,7 @@ void Marlin::startOrResumeJob() {
     queue.clear();
     motion.quickstop_stepper();
 
+    TERN_(ENDER_STATUS_SCREEN, JobInfo::finish(false));
     print_job_timer.abort();
 
     IF_DISABLED(SD_ABORT_NO_COOLDOWN, thermalManager.disable_all_heaters());

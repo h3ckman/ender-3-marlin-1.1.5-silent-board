@@ -164,6 +164,16 @@ Estimate: 500 bytes beyond the status screen itself.
 | **Total planned** | **~5,400** |
 | **Left** | **~1,450**: enough margin for estimates being off, but **no room for PRINTCOUNTER** (2.7 KB) unless the capabilities report goes (no host) and something else small does too |
 
+## Progress (measured)
+
+| Phase | Flash after | Change | Estimate was |
+|---|---|---|---|
+| Start | 127,756 | | |
+| 1. Reclaim (Info menu, PID typing, ABS; PLA 210/65, fan off) | 123,202 | -4,554 | -4,550 |
+| 2. New home screen + Cura job info | 125,818 | +2,616 | ~+1,100 |
+
+Phase 2 came in at more than twice its estimate (text formatting with `printf` is costly on AVR; a float-to-text routine alone was 1.2 KB until replaced). **4,230 bytes are left** against ~4,270 estimated for phases 3-5, so with estimates running about 2x low the remaining phases won't all fit as planned. Options, to decide before phase 4: a size pass on the new screen (replace `printf` with Marlin's number helpers, maybe -800), trimming About to three pages, and dropping the host capabilities report if no host is used (-1,220, measured).
+
 ## Order of work
 
 Each phase is its own commit and its own flash, tested on the printer before the next.

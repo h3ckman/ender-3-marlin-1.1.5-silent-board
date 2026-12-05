@@ -27,7 +27,7 @@
 
 #include "../../inc/MarlinConfigPre.h"
 
-#if HAS_MARLINUI_U8GLIB && DISABLED(LIGHTWEIGHT_UI, PANCAKEBOT_PANEL)
+#if HAS_MARLINUI_U8GLIB && DISABLED(LIGHTWEIGHT_UI, PANCAKEBOT_PANEL, ENDER_STATUS_SCREEN)
 
 #include "dogm_Statusscreen.h"
 #include "marlinui_DOGM.h"

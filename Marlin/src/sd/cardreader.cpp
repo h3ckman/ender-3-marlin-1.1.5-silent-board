@@ -32,6 +32,10 @@
 
 #include "cardreader.h"
 
+#if ENABLED(ENDER_STATUS_SCREEN)
+  #include "../feature/job_info.h"
+#endif
+
 #include "../libs/hex_print.h"
 #include "../lcd/marlinui.h"
 
@@ -979,6 +983,7 @@ void CardReader::openFileRead(const char * const path, const uint8_t subcall_typ
 
     selectFileByName(fname);
     ui.set_status(longFilename[0] ? longFilename : fname);
+    TERN_(ENDER_STATUS_SCREEN, if (!subcall_type) JobInfo::set_name(longFilename[0] ? longFilename : fname));
   }
   else
     openFailed(fname);
@@ -1017,6 +1022,7 @@ bool CardReader::openAndPrintFileEntry(const char * const dosname, const uint16_
   }
 
   ui.set_status(displayName);
+  TERN_(ENDER_STATUS_SCREEN, JobInfo::set_name(displayName));
   TERN_(SET_PROGRESS_PERCENT, ui.set_progress(0));
 
   queue.inject(F("M24"));

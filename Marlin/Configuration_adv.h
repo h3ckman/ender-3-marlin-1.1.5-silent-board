@@ -1734,6 +1734,12 @@
     #define CUSTOM_STATUS_SCREEN_IMAGE    // Show the bitmap in Marlin/_Statusscreen.h on the status screen.
   #endif
 
+  // Ender 3 Pro status screen: one layout per state (idle, heating, printing, done), big digits,
+  // Cura-aware time left and layers. Replaces the stock DOGM status screen. See docs/ui/.
+  #if HAS_MARLINUI_U8GLIB
+    #define ENDER_STATUS_SCREEN
+  #endif
+
   //#define SOUND_MENU_ITEM   // Add a mute option to the LCD menu
   #define SOUND_ON_DEFAULT    // Buzzer/speaker default enabled state
 

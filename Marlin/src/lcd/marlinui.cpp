@@ -43,6 +43,10 @@
 // All displays share the MarlinUI class
 #include "marlinui.h"
 
+#if ENABLED(ENDER_STATUS_SCREEN)
+  #include "../feature/job_info.h"
+#endif
+
 #if ENABLED(NOVIN3DP_GALAXY_UI)
   extern bool gx_full_redraw;
   extern xyze_feedrate_t gx_manual_feedrate_mm_m;
@@ -725,6 +729,7 @@ void MarlinUI::init() {
       use_click();      // The galaxy home screen has its own buttons; a stray click must not open Marlin's main menu
     #elif HAS_MARLINUI_MENU
       if (use_click()) {
+        TERN_(ENDER_STATUS_SCREEN, JobInfo::show_done = false); // Done screen seen: back to the idle screen next time
         #if ALL(FILAMENT_LCD_DISPLAY, HAS_MEDIA)
           pause_filament_display();
         #endif
@@ -1772,6 +1777,8 @@ uint8_t expand_u8str_P(char * const outstr, PGM_P const ptpl, const int8_t ind, 
     UNUSED(persist);
 
     set_status_reset_fn();
+
+    TERN_(ENDER_STATUS_SCREEN, JobInfo::msg_ms = millis());
 
     TERN_(HAS_STATUS_MESSAGE_TIMEOUT, status_message_expire_ms = persist ? 0 : next_millis(millis() + (STATUS_MESSAGE_TIMEOUT_SEC) * 1000UL));
 

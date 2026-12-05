@@ -25,6 +25,10 @@
 #if HAS_MEDIA
 
 #include "../gcode.h"
+
+#if ENABLED(ENDER_STATUS_SCREEN)
+  #include "../../feature/job_info.h"
+#endif
 #include "../../module/planner.h"
 #include "../../module/printcounter.h"
 #include "../../module/temperature.h"
@@ -83,6 +87,7 @@ void GcodeSuite::M1001() {
 
   // Stop the print job timer
   process_subcommands_now(F("M77"));
+  TERN_(ENDER_STATUS_SCREEN, JobInfo::finish(true));
 
   // Set the progress bar "done" state
   TERN_(SET_PROGRESS_PERCENT, ui.set_progress_done());

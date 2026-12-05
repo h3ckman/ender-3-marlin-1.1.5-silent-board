@@ -25,6 +25,10 @@
  */
 
 #include "queue.h"
+
+#if ENABLED(ENDER_STATUS_SCREEN)
+  #include "../feature/job_info.h"
+#endif
 GCodeQueue queue;
 
 #include "gcode.h"
@@ -643,6 +647,22 @@ void GCodeQueue::get_serial_commands() {
       CommandLine &command = ring_buffer.commands[ring_buffer.index_w];
       const char sd_char = (char)n;
       const bool is_eol = ISEOL(sd_char);
+
+      #if ENABLED(ENDER_STATUS_SCREEN)
+        // Collect full-line ';' comments (Cura's ;LAYER:, ;TIME:, ...) for the status screen
+        static char cbuf[24];
+        static uint8_t clen = 0xFF;                   // 0xFF = not in a full-line comment
+        if (!is_eol && !card_eof) {
+          if (sd_count == 0 && sd_input_state == PS_NORMAL && sd_char == ';') clen = 0;
+          else if (clen < sizeof(cbuf) - 1) cbuf[clen++] = sd_char;
+        }
+        else if (clen != 0xFF) {
+          cbuf[clen] = '\0';
+          clen = 0xFF;
+          JobInfo::comment(cbuf);
+        }
+      #endif
+
       if (is_eol || card_eof) {
 
         // Reset stream state, terminate the buffer, and commit a non-empty command
