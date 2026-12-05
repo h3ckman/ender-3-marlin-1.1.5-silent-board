@@ -1,0 +1,21 @@
+[general]
+version = 4
+name = Alex's Minis v3 - 0.12mm Ender 3 Pro
+definition = creality_base
+
+[metadata]
+type = quality_changes
+quality_type = super
+setting_version = 27
+
+[values]
+acceleration_enabled = True
+layer_height = 0.12
+layer_height_0 = 0.2
+material_bed_temperature = 65.0
+material_bed_temperature_layer_0 = 65.0
+retraction_combing = infill
+support_structure = tree
+travel_retract_before_outer_wall = force_retracted
+
+
