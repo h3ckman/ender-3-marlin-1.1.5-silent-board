@@ -251,7 +251,7 @@ public:
   static bool openAndPrintFileEntry(const char * const dosname, const uint16_t entry, const char * const displayName);
   #if ENABLED(ENDER_STATUS_SCREEN)
     // Pass the first full-line ';' comments of a file (by directory entry) to cb, without disturbing the open file
-    static void scanFileEntryComments(const uint16_t entry, void (*cb)(const char *), const uint16_t max_bytes=2048);
+    static void scanFileEntryComments(const uint16_t entry, const char * const dosname, void (*cb)(const char *), const uint16_t max_bytes=2048);
   #endif
   static uint16_t selectedDirEntry;                 // Directory entry index of the file last selected by index
   static void startOrResumeFilePrinting();

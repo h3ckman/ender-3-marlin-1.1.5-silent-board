@@ -999,10 +999,12 @@ void CardReader::openFileRead(const char * const path, const uint8_t subcall_typ
 //
 #if ENABLED(ENDER_STATUS_SCREEN)
 
-  void CardReader::scanFileEntryComments(const uint16_t entry, void (*cb)(const char *), const uint16_t max_bytes/*=2048*/) {
+  void CardReader::scanFileEntryComments(const uint16_t entry, const char * const dosname, void (*cb)(const char *), const uint16_t max_bytes/*=2048*/) {
     if (!isMounted()) return;
     MediaFile f;
     if (!f.open(&getWorkDir(), entry, O_READ)) return;
+    char dn[FILENAME_LENGTH];
+    if (!f.getDosName(dn) || strcasecmp(dn, dosname) != 0) { f.close(); return; }
     char chunk[64], line[24];
     uint8_t len = 0xFF;                      // 0xFF = not in a full-line comment
     bool line_start = true;

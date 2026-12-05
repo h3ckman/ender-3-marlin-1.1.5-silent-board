@@ -77,7 +77,13 @@ static char sd_chosen_name[LONG_FILENAME_BYTES > FILENAME_LENGTH ? LONG_FILENAME
   static uint16_t sd_chosen_entry;
 #endif
 
+#if ALL(SD_MENU_CONFIRM_START, ENDER_STATUS_SCREEN) && DISABLED(SDSORT_CACHE_NAMES)
+  #define SD_PRINT_AGAIN 1
+  static bool sd_chosen_printed; // The chosen file was printed (not just picked and cancelled)
+#endif
+
 static void sd_remember_chosen_file() {
+  TERN_(SD_PRINT_AGAIN, sd_chosen_printed = false);
   strlcpy(sd_chosen_dosname, card.filename, sizeof(sd_chosen_dosname));
   strlcpy(sd_chosen_name, card.longest_filename(), sizeof(sd_chosen_name));
   #if DISABLED(SDSORT_CACHE_NAMES)
@@ -87,13 +93,39 @@ static void sd_remember_chosen_file() {
 
 inline void sdcard_start_selected_file() {
   #if DISABLED(SDSORT_CACHE_NAMES)
-    card.openAndPrintFileEntry(sd_chosen_dosname, sd_chosen_entry, sd_chosen_name);
+    const bool ok = card.openAndPrintFileEntry(sd_chosen_dosname, sd_chosen_entry, sd_chosen_name);
+    TERN_(SD_PRINT_AGAIN, sd_chosen_printed = ok);
+    UNUSED(ok);
   #else
     card.openAndPrintFile(sd_chosen_dosname);
   #endif
   ui.return_to_status();
   ui.reset_status();
 }
+
+#if SD_PRINT_AGAIN
+
+  // Read Cura's header of the chosen file for the confirm screen, Print preselected
+  static void sd_preview_chosen() {
+    JobInfo::begin_preview();
+    card.scanFileEntryComments(sd_chosen_entry, sd_chosen_dosname, JobInfo::comment);
+    ui.selection = true;
+  }
+
+  static void sd_print_confirm_screen() {
+    ui.defer_status_screen();
+    const bool yes = ui.update_selection(), click = ui.use_click();
+    if (click || ui.should_draw()) {
+      ender_draw_print_confirm(yes, sd_chosen_name);
+      if (click) { if (yes) sdcard_start_selected_file(); else ui.goto_previous_screen(); }
+    }
+  }
+
+  // Main menu "Print again": the last file printed from the menu, through the confirm screen
+  bool sd_can_print_again() { return sd_chosen_printed; }
+  void sd_print_again() { sd_preview_chosen(); ui.goto_screen(sd_print_confirm_screen); }
+
+#endif
 
 class MenuItem_sdfile : public MenuItem_sdbase {
   public:
@@ -112,21 +144,9 @@ class MenuItem_sdfile : public MenuItem_sdbase {
         // The preview screen confirms the print
         preview.load(card.filename);
         MenuItem_submenu::action(fstr, Preview::screen);
-      #elif ALL(SD_MENU_CONFIRM_START, ENDER_STATUS_SCREEN)
-        // Read Cura's header for the confirm screen, then show it with Print preselected
-        JobInfo::begin_preview();
-        #if DISABLED(SDSORT_CACHE_NAMES)
-          card.scanFileEntryComments(sd_chosen_entry, JobInfo::comment);
-        #endif
-        ui.selection = true;
-        MenuItem_submenu::action(fstr, []{
-          ui.defer_status_screen();
-          const bool yes = ui.update_selection(), click = ui.use_click();
-          if (click || ui.should_draw()) {
-            ender_draw_print_confirm(yes, sd_chosen_name);
-            if (click) { if (yes) sdcard_start_selected_file(); else ui.goto_previous_screen(); }
-          }
-        });
+      #elif SD_PRINT_AGAIN
+        sd_preview_chosen();
+        MenuItem_submenu::action(fstr, sd_print_confirm_screen);
       #elif ENABLED(SD_MENU_CONFIRM_START)
         MenuItem_submenu::action(fstr, []{
           MenuItem_confirm::select_screen(

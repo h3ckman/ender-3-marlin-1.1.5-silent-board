@@ -29,6 +29,11 @@
 #if HAS_MARLINUI_MENU
 
 #include "menu_item.h"
+
+#if ALL(SD_MENU_CONFIRM_START, ENDER_STATUS_SCREEN) && DISABLED(SDSORT_CACHE_NAMES)
+  bool sd_can_print_again();
+  void sd_print_again();
+#endif
 #include "../../module/temperature.h"
 #include "../../gcode/queue.h"
 #include "../../module/printcounter.h"
@@ -347,6 +352,11 @@ void menu_main() {
         // [Select from SD/USB] (or Password First)
         if (card.isSDCardMounted())
           SUBMENU(MSG_MEDIA_MENU_SD, MEDIA_MENU_GATEWAY);
+
+        #if ALL(SD_MENU_CONFIRM_START, ENDER_STATUS_SCREEN) && DISABLED(SDSORT_CACHE_NAMES)
+          // [Print again] the last file printed from the menu
+          if (card.isSDCardMounted() && sd_can_print_again()) ACTION_ITEM_F(F("Print again"), sd_print_again);
+        #endif
         else if (TERN0(SHOW_UNMOUNTED_DRIVES, card.isSDCardInserted()))
           SUBMENU(MSG_MEDIA_MENU_SD, MEDIA_MENU_GATEWAY_SD);
 
