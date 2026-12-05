@@ -1706,12 +1706,16 @@ bool Planner::_buffer_steps(const xyze_long_t &target
 
   // Wait for the next available block
   uint8_t next_buffer_head;
+  TERN_(PLANNER_STATS, const uint32_t stats_wait_start = micros());
   block_t * const block = get_next_free_block(next_buffer_head);
+  TERN_(PLANNER_STATS, PlannerStats::wait_us += micros() - stats_wait_start);
 
   // If we are cleaning, do not accept queuing of movements
   // This must be after get_next_free_block() because it calls idle()
   // where cleaning_buffer_counter can be changed
   if (cleaning_buffer_counter) return false;
+
+  TERN_(PLANNER_STATS, PlannerStats::PlanTimer stats_plan_timer);
 
   // Fill the block with the specified movement
   float minimum_planner_speed_sqr;

@@ -32,6 +32,10 @@
  *   finish (M400, G4, M84, ...). These also stop the nozzle mid-print.
  * - A "long stop" is 2 s or more (heating waits, user pauses) and is not a starve.
  *
+ * - CPU cost per move: the time from parsing a G0/G1 line to having it planned,
+ *   leaving out any wait for a free planner slot, plus the planning part alone.
+ *   1,000,000 / average gives the most moves per second the CPU can sustain.
+ *
  * Counts reset when a print job starts and are reported when it stops (M77, which
  * an SD print runs at the end), on serial and on the LCD status line. M9000 reports
  * at any time; M9000 R resets.
@@ -58,6 +62,11 @@ public:
   static uint32_t starve_ms;
   static uint16_t max_starve_ms;
 
+  // CPU cost per G0/G1 move (main loop). Sums are halved with their counts before they overflow.
+  static uint32_t move_us_sum, move_count, plan_us_sum, plan_count;
+  static uint16_t max_move_us, max_plan_us;
+  static uint32_t wait_us;            // Running total of time spent waiting for a free planner slot
+
   static volatile uint8_t phase;      // What the main loop is doing now
   static volatile bool syncing;       // Inside planner.synchronize()
 
@@ -68,6 +77,24 @@ public:
   // Planner hooks (main loop)
   static void on_plan(const uint8_t moves_queued);
   static void on_slowdown();
+
+  // Time one queued command, kept if it turns out to be a G0/G1 move
+  class MoveTimer {
+    const uint32_t start, wait_before;
+  public:
+    MoveTimer();
+    ~MoveTimer();
+  };
+
+  // Time the planning of one block (Planner::_buffer_steps)
+  class PlanTimer {
+    const uint32_t start;
+  public:
+    PlanTimer();
+    ~PlanTimer();
+  };
+
+  static uint16_t moves_per_sec();    // Sustainable moves/s from the average cost, 0 if unknown
 
   // Stepper ISR hooks, from Planner::get_current_block()
   static void on_empty() { if (!dry) begin_dry(); }

@@ -33,6 +33,10 @@ GcodeSuite gcode;
 #endif
 
 #include "parser.h"
+
+#if ENABLED(PLANNER_STATS)
+  #include "../feature/planner_stats.h"
+#endif
 #include "queue.h"
 #include "../module/motion.h"
 
@@ -1256,6 +1260,7 @@ void GcodeSuite::process_next_command() {
   }
 
   // Parse the next command in the queue
+  TERN_(PLANNER_STATS, PlannerStats::MoveTimer stats_move_timer);
   parser.parse(command.buffer);
   process_parsed_command();
 }

@@ -25,6 +25,7 @@
 #include "../module/printcounter.h"
 #include "../module/stepper.h"
 #include "../gcode/queue.h"
+#include "../gcode/parser.h"
 #include "../lcd/marlinui.h"
 
 #define LONG_STOP_MS 2000
@@ -35,6 +36,9 @@ uint16_t PlannerStats::starves, PlannerStats::sync_stops, PlannerStats::long_sto
          PlannerStats::starves_in[PSP_COUNT], PlannerStats::starves_cmdq_empty;
 uint32_t PlannerStats::starve_ms;
 uint16_t PlannerStats::max_starve_ms;
+uint32_t PlannerStats::move_us_sum, PlannerStats::move_count, PlannerStats::plan_us_sum, PlannerStats::plan_count;
+uint16_t PlannerStats::max_move_us, PlannerStats::max_plan_us;
+uint32_t PlannerStats::wait_us;
 volatile uint8_t PlannerStats::phase; // = PSP_OTHER
 volatile bool PlannerStats::syncing;
 volatile bool PlannerStats::dry = true;
@@ -52,6 +56,8 @@ void PlannerStats::reset() {
   for (uint8_t i = 0; i < PSP_COUNT; ++i) starves_in[i] = 0;
   starve_ms = 0;
   max_starve_ms = 0;
+  move_us_sum = move_count = plan_us_sum = plan_count = 0;
+  max_move_us = max_plan_us = 0;
   dry_counted = false; // Don't count a stop that began before the job
   if (was_enabled) stepper.wake_up();
 }
@@ -94,6 +100,31 @@ void PlannerStats::end_dry() {
   }
 }
 
+// Add a sample to a sum/count pair, halving both before the sum could overflow
+static void add_sample(uint32_t &sum, uint32_t &count, uint16_t &max, const uint32_t us) {
+  if (sum > 0x7FFFFFFFUL) { sum >>= 1; count >>= 1; }
+  sum += us;
+  ++count;
+  NOLESS(max, uint16_t(_MIN(us, 0xFFFFUL)));
+}
+
+PlannerStats::MoveTimer::MoveTimer() : start(micros()), wait_before(wait_us) {}
+PlannerStats::MoveTimer::~MoveTimer() {
+  if (!job_running() || parser.command_letter != 'G' || parser.codenum > 1) return;
+  add_sample(move_us_sum, move_count, max_move_us, (micros() - start) - (wait_us - wait_before));
+}
+
+PlannerStats::PlanTimer::PlanTimer() : start(micros()) {}
+PlannerStats::PlanTimer::~PlanTimer() {
+  if (job_running()) add_sample(plan_us_sum, plan_count, max_plan_us, micros() - start);
+}
+
+uint16_t PlannerStats::moves_per_sec() {
+  if (!move_count) return 0;
+  const uint32_t avg = move_us_sum / move_count;
+  return avg ? uint16_t(_MIN(1000000UL / avg, 0xFFFFUL)) : 0;
+}
+
 PlannerStats::MaxTimer::MaxTimer(uint16_t &s) : slot(s), start(millis()) {}
 PlannerStats::MaxTimer::~MaxTimer() {
   if (!job_running()) return;
@@ -115,14 +146,17 @@ void PlannerStats::report() {
                    " during lcd ", sin[PSP_LCD], " heat ", sin[PSP_HEAT], " read ", sin[PSP_READ],
                    " gcode ", sin[PSP_GCODE], " other ", sin[PSP_OTHER], "; cmd queue empty ", sq);
   SERIAL_ECHOLNPGM("  sync stops ", sy, " long stops ", ls, "; max ms idle ", max_idle_ms, " lcd ", max_lcd_ms);
+  SERIAL_ECHOLNPGM("  cpu per move: avg ", move_count ? move_us_sum / move_count : 0, " us (max ", max_move_us,
+                   "), planning avg ", plan_count ? plan_us_sum / plan_count : 0, " us (max ", max_plan_us,
+                   "); sustainable ", moves_per_sec(), " moves/s");
 }
 
 void PlannerStats::job_done() {
   report();
   #if HAS_STATUS_MESSAGE
-    char msg[32];
-    sprintf_P(msg, PSTR("Stv%u L%u G%u Slw%lu Lcd%u"),
-      starves, starves_in[PSP_LCD], starves_in[PSP_GCODE], (unsigned long)slowed_blocks, max_lcd_ms);
+    char msg[40];
+    sprintf_P(msg, PSTR("Stv%u L%u G%u Slw%lu Lcd%u Cap%u"),
+      starves, starves_in[PSP_LCD], starves_in[PSP_GCODE], (unsigned long)slowed_blocks, max_lcd_ms, moves_per_sec());
     ui.set_status(msg, true);
   #endif
 }
