@@ -85,9 +85,8 @@ After any flash to a different Marlin version, reset the EEPROM: choose **Reset*
   - EEPROM reset, and `M503` matches the expected values.
   - Motor directions, homing, heating and the 100 mm E-steps check all passed.
   - Found that the SD menu could print a different file than the one confirmed. Forked Marlin. The first fix attempt was flashed and didn't help.
-  - `M20` showed the real cause: three files on the card share the short name `CE3PRO~4.GCO`. The fix that opens the picked directory entry is in `firmware/`. **Not flashed yet.**
+  - `M20` showed the real cause: three files on the card share the short name `CE3PRO~4.GCO`. The fix that opens the picked directory entry is flashed (build in `firmware/`), and picking the grotes file now prints the grotes file. Confirmed on the printer.
 - **Still to do:**
-  - Flash the directory-entry fix, then check that picking the grotes file prints the grotes file.
   - A normal print at K = 0 to confirm the extruder runs reliably.
   - Tune K with the [K-factor test pattern](https://marlinfw.org/tools/lin_advance/k-factor.html), then put `M900 K…` in Cura's start G-code and turn coasting off.
   - Optional: retune PID for the all-metal hotend with `M303 E0 S210 C8 U1`, then `M500`.
