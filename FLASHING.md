@@ -192,7 +192,7 @@ Exit the monitor with `Ctrl+C`.
 ## 6. Linear Advance plan (test, then keep or revert)
 
 1. With K = 0, print something normal. That proves the extruder runs reliably with LA compiled in, which is the issue #16076 failure mode. Watch for the extruder going silent partway through and the print starving.
-2. Run Marlin's K-factor test pattern (https://marlinfw.org/tools/lin_advance/k-factor.html). Set it for 1.75 mm filament, a 0.4 mm nozzle, your temperatures, and acceleration 500. For a Bowden extruder, start with K from 0 to 1.0 in steps of 0.05.
+2. Print `calibration/kfactor.gcode` (made by `tools/k_factor_pattern.py` for this printer: PLA 210/65 °C, 6.5 mm retraction, K 0 to 1.0 in steps of 0.05). Lines run front (K = 0) to back (K = 1.0); a long tab marks K = 0, 0.5 and 1.0, a short tab every other 0.1. For another range or temperature, rerun the script, e.g. `python3 tools/k_factor_pattern.py --k-end 1.5 --hotend 215`.
    **The extruder stalling right after the first test line is the known failure.** If it happens, go to step 4.
 3. When you find a good K: add `M900 K<value>` to Cura's start G-code after the heat-up, and **turn coasting off** in your Cura profile.
 4. **If the extruder stalls or stops:** flash the no-LA build, then send `M502` and `M500` again. Keep coasting on in Cura.
