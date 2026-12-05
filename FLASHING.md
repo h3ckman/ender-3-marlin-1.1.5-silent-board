@@ -10,8 +10,8 @@ Files in `firmware/` (check them against `firmware/SHA256SUMS`):
 
 | File | Use |
 |---|---|
-| `ender3pro-v115-marlin2.1.3-LA.hex` | Main build, with Linear Advance compiled in (K = 0) |
-| `ender3pro-v115-marlin2.1.3-noLA.hex` | Fallback if the extruder stalls with LA |
+| `ender3pro-v115-marlin2.1.3.hex` | Main build for USB flashing (Linear Advance compiled out since 2026-12-05) |
+| `ender3pro-v115-marlin2.1.3-isp-full.hex` | The same plus Optiboot, a full-chip image for an ISP programmer only ([docs/RECOVERY-ISP.md](docs/RECOVERY-ISP.md)) |
 
 > **Size limit:** firmware for this board must be **at most 129,024 bytes** (end below 0x1F800). Resets start at 0x1F800 and run into Optiboot at 0x1FC00; firmware there makes the USB bootloader unreachable (it happened on 2026-12-05). The build enforces this and `boot-pad.py` writes a jump to Optiboot into the gap. Never flash a hex built without them. If the board is already in that state: [docs/RECOVERY-ISP.md](docs/RECOVERY-ISP.md).
 >
@@ -115,7 +115,7 @@ All of this only reads from the board. Run each avrdude command on its own.
 ## 3. Flash
 
 ```bash
-avrdude -p m1284p -c arduino -P "$PORT" -b "$BAUD" -D -U flash:w:firmware/ender3pro-v115-marlin2.1.3-LA.hex:i
+avrdude -p m1284p -c arduino -P "$PORT" -b "$BAUD" -D -U flash:w:firmware/ender3pro-v115-marlin2.1.3.hex:i
 ```
 
 avrdude writes the flash and then verifies it. Wait for `avrdude done. Thank you.` with no verification errors. The LCD restarts and shows the Marlin boot screen.
@@ -201,17 +201,17 @@ Exit the monitor with `Ctrl+C`.
 
 8. Cool down: `M104 S0` and `M140 S0`.
 
-## 6. Linear Advance plan (test, then keep or revert)
+## 6. Linear Advance plan (historical: LA is compiled out since 2026-12-05)
+
+The test plates showed only a faint effect on this Bowden setup, and the first print with K 0.6 chewed its filament, so LA is now compiled out (`LIN_ADVANCE` in `Configuration_adv.h`). The steps below apply only if you turn it back on and rebuild.
+
 
 1. With K = 0, print something normal. That proves the extruder runs reliably with LA compiled in, which is the issue #16076 failure mode. Watch for the extruder going silent partway through and the print starving.
 2. Print `calibration/kfactor-raised.gcode` (made by `tools/k_factor_raised.py`; it's [Marlin's K-factor line test](https://marlinfw.org/tools/lin_advance/k-factor.html) raised on a base plate: PLA 210/65 °C, flow 90 %, 6.5 mm retraction, K 0 to 1.2 in steps of 0.1, about 12 minutes). It prints a solid base plate, then 13 raised lines, 3 layers tall, with K rising from the front line to the back one. The number to the left of each line is K × 10 (`3` means K = 0.3). Each line is printed left to right: 20 mm slow (15 mm/s), 40 mm fast (75 mm/s), 20 mm slow. Look at where each line speeds up (20 mm from the left) and slows down (20 mm from the right): with K too low, the fast part starts thin and bulges where it slows; with K too high, it starts thick and thins or gaps where it slows. Pick the line with the most even width; then rerun a finer range around it, e.g. `python3 tools/k_factor_raised.py --k-start 0.3 --k-end 0.7 --k-step 0.05`. The first and last lines should look wrong in opposite ways; if all look the same, check Tune → Advance K on the LCD while it prints.
 
    Why lines and not chevrons: on this Bowden printer at 500 mm/s² the tube pressure needs a long stretch of line to catch up, so K changes the width along whole lines rather than at a corner. A chevron plate (2e2d4fd6d3) printed every K identically.
 3. When you find a good K: add `M900 K<value>` to Cura's start G-code after the heat-up, and **turn coasting off** in your Cura profile.
-4. **If the extruder stalls or stops:** flash the no-LA build, then send `M502` and `M500` again. Keep coasting on in Cura.
-   ```bash
-   avrdude -p m1284p -c arduino -P "$PORT" -b "$BAUD" -D -U flash:w:firmware/ender3pro-v115-marlin2.1.3-noLA.hex:i
-   ```
+4. **If the extruder stalls or stops:** go back to the standard build (`firmware/ender3pro-v115-marlin2.1.3.hex`, no LA).
 
 ## 7. Rollback to your 2020 firmware
 

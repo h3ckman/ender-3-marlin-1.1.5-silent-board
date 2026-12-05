@@ -67,7 +67,7 @@ avrdude -c usbasp -p m1284p -U flash:r:backup/bricked-2026-12-05.hex:i
 **4. Write the full image** (fixed firmware, the jump at 0x1F800, and your original Optiboot). `-e` erases the chip first, which ISP writing requires. It also erases the saved settings unless the EESAVE fuse is set:
 
 ```bash
-avrdude -c usbasp -p m1284p -e -U flash:w:firmware/ender3pro-v115-marlin2.1.3-LA-isp-full.hex:i
+avrdude -c usbasp -p m1284p -e -U flash:w:firmware/ender3pro-v115-marlin2.1.3-isp-full.hex:i
 ```
 
 To go back to exactly what ran from 2020 instead, write the full 2020 dump (bootloader included):

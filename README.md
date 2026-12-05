@@ -23,14 +23,15 @@ I print small, detailed models (D&D minis) at 0.12 mm layers in Cura and want sh
 - **No Linear Advance.** `M900` returned "Unknown command", so pressure control relied on coasting in Cura.
 - It was an old, unmaintained branch.
 
-This build moves to Marlin **2.1.3** (the latest stable release), keeps my calibrated values and adds Linear Advance.
+This build moves to Marlin **2.1.3** (the latest stable release) and keeps my calibrated values. Linear Advance was tried and is compiled out again.
 
 ## What changed from upstream
 
 This repo is a fork of [MarlinFirmware/Marlin](https://github.com/MarlinFirmware/Marlin). Branch **`ender3pro-v115`** is the upstream `2.1.3` release tag, then the official `Creality/Ender-3 Pro/CrealityV1` example config, then my changes as separate commits. The main changes:
 
 - **Drivers set to `TMC2208_STANDALONE`** on all axes; the example assumes A4988. Motor directions are unchanged. Marlin's Ender-5 Pro example uses the same Silent board and differs from the A4988 Ender-5 only in driver type. I confirmed the directions on the printer as well.
-- **Linear Advance on, with K = 0 by default.** The old problem on this board was TMC2208s going to sleep under LA, so the extruder stopped mid-print (Marlin issue #16076). Marlin PR #24533 fixed it, and that fix is in 2.1.3. K is tuned per filament with `M900`.
+- **Linear Advance compiled out** (since 2026-12-05). Earlier builds had it on: the K test plates showed only a faint effect on this Bowden setup, and the first print at K 0.6 chewed its filament. Out, it saves 4 KB of flash and stepper-interrupt time. (The old TMC2208 sleep problem under LA, Marlin issue #16076, was fixed in 2.1.3 by PR #24533.)
+- **Plans:** round 2 of the firmware work is in [docs/FIRMWARE-OVERHAUL-2.md](docs/FIRMWARE-OVERHAUL-2.md).
 - **My calibrated values built in,** so `M502` restores them: E-steps 97.40, extruder max feed rate 50, retract acceleration 1000, and PID 29.84 / 1.96 / 55.47.
 - **`EMERGENCY_PARSER` on**, so `M112` works even when the command queue is full.
 - **Bed tramming menu on** (moves to the four corners for manual leveling).
@@ -48,7 +49,7 @@ The full tables with reasons, and the commit list, are in **[CHANGES.md](CHANGES
 
 | Path | Contents |
 |---|---|
-| `firmware/` | Ready-to-flash `.hex` files: **`-LA`** (the main build) and **`-noLA`** (fallback if the extruder stalls with LA), plus checksums |
+| `firmware/` | Ready-to-flash `.hex` (USB) and `-isp-full.hex` (full chip incl. Optiboot, for an ISP programmer), plus checksums |
 | `backup/` | Read from the printer before the first flash: my 2020 firmware. `_app.hex` is the rollback file; the full dump also includes the bootloader. |
 | `Marlin/` | The Marlin 2.1.3 source. My config is in `Marlin/Configuration.h` and `Marlin/Configuration_adv.h`; the SD fix is in `Marlin/src/lcd/menu/menu_media.cpp` |
 | `buildroot/`, `ini/`, `platformio.ini`, … | Upstream Marlin build files, unchanged |
@@ -61,7 +62,7 @@ The full tables with reasons, and the commit list, are in **[CHANGES.md](CHANGES
 Flash the main build (details and checks in [FLASHING.md](FLASHING.md)). The port name changes with the USB socket:
 
 ```bash
-avrdude -v -p m1284p -c arduino -P /dev/cu.usbserial-120 -b 115200 -D -U flash:w:firmware/ender3pro-v115-marlin2.1.3-LA.hex:i
+avrdude -v -p m1284p -c arduino -P /dev/cu.usbserial-120 -b 115200 -D -U flash:w:firmware/ender3pro-v115-marlin2.1.3.hex:i
 ```
 
 Rebuild from source (needs PlatformIO), from the repo root:
@@ -78,7 +79,7 @@ avrdude -v -p m1284p -c arduino -P /dev/cu.usbserial-120 -b 115200 -D -U flash:w
 
 After any flash to a different Marlin version, reset the EEPROM: choose **Reset** on the LCD prompt, or send `M502` then `M500`.
 
-**Build size:** the LA build uses 128,866 of **129,024** bytes of flash and 5,591 of 16,384 bytes of RAM. The limit is 129,024, not 130,048: on this board resets start at 0x1F800, and firmware must stay below it (see CHANGES.md, Bootloader boundary).
+**Build size:** the build uses 124,684 of **129,024** bytes of flash (Linear Advance compiled out) and 5,406 of 16,384 bytes of RAM. The limit is 129,024, not 130,048: on this board resets start at 0x1F800, and firmware must stay below it (see CHANGES.md, Bootloader boundary).
 
 ## Status
 

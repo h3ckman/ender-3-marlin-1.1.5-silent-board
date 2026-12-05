@@ -53,7 +53,7 @@ The example already matches the remaining handoff values: max acceleration `{500
 
 | Setting | Example | Ours | Why |
 |---|---|---|---|
-| `LIN_ADVANCE` | off | **on** (LA build only) | Marlin PR #24533 (merged 2022-07-31, included in 2.1.3) generates all E steps as one pulse train. Previously two overlapping trains made TMC2208/2225 drivers in standalone stealthChop go to sleep, which matches the extruder stopping in issue #16076. The fix is in the shared stepper code, not tied to one platform, and has no settings to configure. The driver type change above supplies the TMC step timing. |
+| `LIN_ADVANCE` | off | off (on until 2026-12-05; compiled out because K stayed 0) | Marlin PR #24533 (merged 2022-07-31, included in 2.1.3) generates all E steps as one pulse train. Previously two overlapping trains made TMC2208/2225 drivers in standalone stealthChop go to sleep, which matches the extruder stopping in issue #16076. The fix is in the shared stepper code, not tied to one platform, and has no settings to configure. The driver type change above supplies the TMC step timing. |
 | `ADVANCE_K` | 0.22 | 0.00 | K = 0 means LA is compiled in but has no effect until you tune it (`M900 Kx.xx` in Cura's start G-code). |
 | `EMERGENCY_PARSER` | off | on | `M112`, `M108` and `M410` act immediately, even when the command queue is full. |
 | `ARC_SUPPORT` | on | off | Saves about 3.2 KB of flash. Cura doesn't emit G2/G3 arcs. |
@@ -142,7 +142,7 @@ The chip's boot section on this board starts at **0x1F800** (BOOTSZ = 1024 words
 
 - `board_upload.maximum_size = 129024` for the `melzi_optiboot*` envs, so the build fails instead of reaching 0x1F800.
 - `buildroot/share/PlatformIO/scripts/boot-pad.py` makes every `firmware.hex` also write `jmp 0x1FC00` plus 0xFF into 0x1F800–0x1FBFF, so stale bytes from a larger old build can't hijack the reset. It never touches Optiboot at 0x1FC00.
-- `tools/make_isp_image.py` builds a full-chip image (firmware + gap + this board's Optiboot from the 2020 dump) for ISP: `firmware/ender3pro-v115-marlin2.1.3-LA-isp-full.hex`.
+- `tools/make_isp_image.py` builds a full-chip image (firmware + gap + this board's Optiboot from the 2020 dump) for ISP: `firmware/ender3pro-v115-marlin2.1.3-isp-full.hex`.
 - `EEPROM_CHITCHAT` is off (676 bytes) so the LCD overhaul fits under the new limit.
 
 ## Build results (`melzi_optiboot_optimized`, limit 129,024 bytes since 2026-12-05; was 130,048)
@@ -151,8 +151,8 @@ The bootloader was confirmed on 2026-12-04 as **Optiboot at 115200** (FW 4.5, si
 
 | Build | Flash | RAM |
 |---|---|---|
-| **LA build, LCD overhaul, below 0x1F800** (current `firmware/`; `-isp-full.hex` adds Optiboot) | **128,866 (158 free of 129,024)** | **5,591 (34.1%)** |
-| No-LA build, same (current `firmware/`) | 124,686 | 5,406 (33.0%) |
+| **Main build, LA compiled out** (current `firmware/ender3pro-v115-marlin2.1.3.hex`, `97a9f43`; `-isp-full.hex` adds Optiboot) | **124,684 (4,340 free of 129,024)** | **5,406 (33.0%)** |
+| LA build, LCD overhaul, below 0x1F800 (`f3c508c`) | 128,866 | 5,591 |
 | LA build, LCD overhaul, commit `3c92ca0` (flashed 2026-12-05; **reached 0x1F800, bricked the USB bootloader**) | 129,550 | 5,591 |
 | LA build, planner stats + bed PID (flashed 2026-12-05) | 127,756 (98.2%) | 5,231 (31.9%) |
 | LA build, SD fix + planner stats (first version) | 125,378 (96.4%) | 5,169 (31.5%) |
