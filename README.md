@@ -88,9 +88,9 @@ After any flash to a different Marlin version, reset the EEPROM: choose **Reset*
   - Motor directions, homing, heating and the 100 mm E-steps check all passed.
   - Found that the SD menu could print a different file than the one confirmed. Forked Marlin. The first fix attempt was flashed and didn't help.
   - `M20` showed the real cause: three files on the card share the short name `CE3PRO~4.GCO`. The fix that opens the picked directory entry is flashed (build in `firmware/`), and picking the grotes file now prints the grotes file. Confirmed on the printer.
-  - Built (not flashed yet) the firmware now in `firmware/`: planner stats with CPU timing, and bed PID. The printer still runs the SD-fix build.
+- **2026-12-05:** flashed the build now in `firmware/` (planner stats with CPU timing, review fixes, bed PID; 127,756 bytes) and verified it by reading it back.
 - **Still to do:**
-  - Flash the new build, then `M502`, `M500`, bed autotune `M303 E-1 S65 C8 U1`, `M500`. Print the plaque and read the stats line on the LCD (or `M9000`).
+  - After the 2026-12-05 flash: `M502`, `M500`, bed autotune `M303 E-1 S65 C8 U1`, `M500`. Print the plaque and read the stats line on the LCD (or `M9000`).
   - A normal print at K = 0 to confirm the extruder runs reliably.
   - Tune K with `calibration/kfactor-raised.gcode`, Marlin's K-factor line test raised on a base plate (see FLASHING.md), then put `M900 K…` in Cura's start G-code and turn coasting off.
   - Optional: retune PID for the all-metal hotend with `M303 E0 S210 C8 U1`, then `M500`.
