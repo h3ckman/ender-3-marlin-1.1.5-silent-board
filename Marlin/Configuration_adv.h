@@ -2506,7 +2506,7 @@
  *
  * See https://marlinfw.org/docs/features/lin_advance.html for full instructions.
  */
-#define LIN_ADVANCE
+//#define LIN_ADVANCE  // Off (2026-12-05): K stayed 0 after testing; saves 4,180 bytes and stepper-interrupt time. Uncomment to bring it back.
 
 #if ANY(LIN_ADVANCE, FT_MOTION)
   #if ENABLED(DISTINCT_E_FACTORS)
