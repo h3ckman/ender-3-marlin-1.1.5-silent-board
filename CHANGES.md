@@ -71,6 +71,7 @@ The example already matches the remaining handoff values: max acceleration `{500
 | `ENDER_STATUS_SCREEN` | – | **on** | New state-based home screen, confirm screen, Print again, About |
 | `CUSTOM_MENU_MAIN` | off | **"Filament"**: Purge 50mm, Unload then pull | |
 | `CUSTOM_MENU_CONFIG` | off | **"Maintenance"**: park + heat 240 for a nozzle swap, autotune nozzle / bed PID, E-steps 100 mm test | |
+| `EEPROM_CHITCHAT` | on | off | 676 bytes, to fit below the real boot section (see Bootloader boundary). `M503` still reports settings. |
 | `HOST_KEEPALIVE_FEATURE`, `AUTO_REPORT_TEMPERATURES`, `EXTENDED_CAPABILITIES_REPORT` | on | off | Host-only extras, off to fit the menus. A host still works by polling `M105`; `M115` (basic) stays. |
 | `PRINTJOB_TIMER_AUTOSTART` | on | off | An `M109` in a menu script started a print job nothing ended. SD prints start/stop the timer with `M24`/`M1001`; host prints need `M75`/`M77`. |
 | `CUSTOM_VERSION_FILE` | off | `Version.h` | `M115` reports `Marlin 2.1.3 h3ckman <commit>` and this repo's URL |
@@ -135,14 +136,24 @@ Marlin already holds back LCD redraws while the queue holds less than twice the 
 - **`SMOOTH_LIN_ADVANCE`.** It needs a 32-bit CPU (`SanityCheck.h`).
 - **`CLASSIC_JERK`.** Junction deviation is the 2.1 default and works correctly with LA. Your old `M205 X10 Y10` jerk doesn't apply any more.
 
-## Build results (`melzi_optiboot_optimized`, limit 130,048 bytes)
+## Bootloader boundary: why the limit is 129,024 bytes, not 130,048 (`ini/avr.ini`, `boot-pad.py`)
+
+The chip's boot section on this board starts at **0x1F800** (BOOTSZ = 1024 words): Optiboot is in its top 1 KB at 0x1FC00 and the 1 KB below is empty. Resets start at 0x1F800. PlatformIO's limit of 130,048 bytes assumes a 1 KB boot section, so the 129,550-byte LCD build (2026-12-05) put code at 0x1F800. After every reset the chip ran that code instead of Optiboot: sometimes Marlin started, sometimes it hung with a blank blue screen, and USB flashing stopped working. Recovery needs an ISP programmer: see [docs/RECOVERY-ISP.md](docs/RECOVERY-ISP.md).
+
+- `board_upload.maximum_size = 129024` for the `melzi_optiboot*` envs, so the build fails instead of reaching 0x1F800.
+- `buildroot/share/PlatformIO/scripts/boot-pad.py` makes every `firmware.hex` also write `jmp 0x1FC00` plus 0xFF into 0x1F800–0x1FBFF, so stale bytes from a larger old build can't hijack the reset. It never touches Optiboot at 0x1FC00.
+- `tools/make_isp_image.py` builds a full-chip image (firmware + gap + this board's Optiboot from the 2020 dump) for ISP: `firmware/ender3pro-v115-marlin2.1.3-LA-isp-full.hex`.
+- `EEPROM_CHITCHAT` is off (676 bytes) so the LCD overhaul fits under the new limit.
+
+## Build results (`melzi_optiboot_optimized`, limit 129,024 bytes since 2026-12-05; was 130,048)
 
 The bootloader was confirmed on 2026-12-04 as **Optiboot at 115200** (FW 4.5, signature 1E 97 05).
 
 | Build | Flash | RAM |
 |---|---|---|
-| **LA build, LCD overhaul** (current `firmware/`, commit `3c92ca0`) | **129,550 (99.6%, 498 free)** | **5,591 (34.1%)** |
-| No-LA build, LCD overhaul (current `firmware/`) | 125,364 (96.4%) | 5,406 (33.0%) |
+| **LA build, LCD overhaul, below 0x1F800** (current `firmware/`; `-isp-full.hex` adds Optiboot) | **128,866 (158 free of 129,024)** | **5,591 (34.1%)** |
+| No-LA build, same (current `firmware/`) | 124,686 | 5,406 (33.0%) |
+| LA build, LCD overhaul, commit `3c92ca0` (flashed 2026-12-05; **reached 0x1F800, bricked the USB bootloader**) | 129,550 | 5,591 |
 | LA build, planner stats + bed PID (flashed 2026-12-05) | 127,756 (98.2%) | 5,231 (31.9%) |
 | LA build, SD fix + planner stats (first version) | 125,378 (96.4%) | 5,169 (31.5%) |
 | LA build, with the directory-entry SD fix (flashed 2026-12-04) | 123,768 (95.2%) | 5,119 (31.2%) |

@@ -13,6 +13,10 @@ Files in `firmware/` (check them against `firmware/SHA256SUMS`):
 | `ender3pro-v115-marlin2.1.3-LA.hex` | Main build, with Linear Advance compiled in (K = 0) |
 | `ender3pro-v115-marlin2.1.3-noLA.hex` | Fallback if the extruder stalls with LA |
 
+> **Size limit:** firmware for this board must be **at most 129,024 bytes** (end below 0x1F800). Resets start at 0x1F800 and run into Optiboot at 0x1FC00; firmware there makes the USB bootloader unreachable (it happened on 2026-12-05). The build enforces this and `boot-pad.py` writes a jump to Optiboot into the gap. Never flash a hex built without them. If the board is already in that state: [docs/RECOVERY-ISP.md](docs/RECOVERY-ISP.md).
+>
+> **USB and power:** the USB cable can half-power the board while the printer is off. Unplug USB when not in use, or turn the printer on before plugging USB in.
+
 ## 0. Prep
 
 1. **Close everything that holds the serial port**: Cura's USB printing, OctoPrint, Pronterface, any `screen` session.

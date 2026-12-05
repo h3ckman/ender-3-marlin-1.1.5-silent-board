@@ -186,7 +186,9 @@ Estimate: 500 bytes beyond the status screen itself.
 | `M115` restored with fork name and commit; shorter debug labels | 130,036 | +192 | |
 | `M9001` removed (the Mac host test covers it) | 129,550 | -486 | |
 
-**498 bytes are left.** An independent review before flashing found and we fixed: a duplicate "Print from SD" item, the Filament/Maintenance scripts being offered while a print is paused, an `M109` in a script starting a print job nothing ended, host prints showing stale data, three small buffer overruns, and `M115` not existing at all once `CAPABILITIES_REPORT` was off. Estimates ran 2-3x low for anything that formats text. To fit phase 5, host-only options went off: `HOST_KEEPALIVE_FEATURE` (380), `AUTO_REPORT_TEMPERATURES` (226) and `EXTENDED_CAPABILITIES_REPORT` (basic `M115` stays). A host still works; it polls temperatures. Kept on purpose for debugging: `EEPROM_CHITCHAT` (676) and `M9001` (562).
+| Boundary fix: cap at 129,024 (0x1F800), `EEPROM_CHITCHAT` off | 128,866 | -684 | |
+
+**158 bytes are left, under a limit of 129,024** (not 130,048: see CHANGES.md, Bootloader boundary; the 129,550-byte build made the USB bootloader unreachable). An independent review before flashing found and we fixed: a duplicate "Print from SD" item, the Filament/Maintenance scripts being offered while a print is paused, an `M109` in a script starting a print job nothing ended, host prints showing stale data, three small buffer overruns, and `M115` not existing at all once `CAPABILITIES_REPORT` was off. Estimates ran 2-3x low for anything that formats text. To fit phase 5, host-only options went off: `HOST_KEEPALIVE_FEATURE` (380), `AUTO_REPORT_TEMPERATURES` (226) and `EXTENDED_CAPABILITIES_REPORT` (basic `M115` stays). A host still works; it polls temperatures. `M9001` (562) and later `EEPROM_CHITCHAT` (676) were removed too, the latter to fit below 0x1F800.
 
 **Not built:**
 - "Safe to remove" cooling countdown, and progress for autotune and corner levelling: no flash left.
