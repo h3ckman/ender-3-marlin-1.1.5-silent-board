@@ -187,7 +187,7 @@ Exit the monitor with `Ctrl+C`.
    M303 E-1 S65 C8 U1
    M500
    ```
-   Or on the LCD: Configuration → Advanced Settings → Temperature → PID Autotune Bed, then Store Settings. `M304` then shows your tuned values. Thermal runaway protection for the bed is unchanged and stays on.
+   Or on the LCD: Configuration → Advanced Settings → Temperature → **Autotune Bed PID**: turn the knob to 65, click, wait for it to finish, then Configuration → Store Settings. `M304` then shows your tuned values. Thermal runaway protection for the bed is unchanged and stays on.
 
 7. **Optional PID retune** for the all-metal hotend:
    ```
