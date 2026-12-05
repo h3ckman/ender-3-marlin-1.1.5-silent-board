@@ -468,7 +468,63 @@ void menu_backlash();
 
 #endif // SHOW_MENU_ADVANCED_TEMPERATURE
 
+#if ENABLED(ENDER_TABLE_MENUS)
+
+  #include "menu_table.h"
+
+  // Same items and callbacks as upstream's menus below; edit limits are fixed instead of
+  // following other settings (upstream caps print/travel acceleration at the largest axis max).
+  static void refresh_accel() { planner.refresh_acceleration_rates(); }
+  static void refresh_steps() { planner.refresh_positioning(); }
+
+  #if DISABLED(SLIM_LCD_MENUS)
+    // M203 / M205 Velocity
+    static const MenuRow velocity_rows[] PROGMEM = {
+      MROW_BACK(MSG_ADVANCED_SETTINGS),
+      MROW_EDIT_N(FLOAT5, X_AXIS, MSG_VMAX_N, &planner.settings.max_feedrate_mm_s[X_AXIS], 1, 9999, nullptr),
+      MROW_EDIT_N(FLOAT5, Y_AXIS, MSG_VMAX_N, &planner.settings.max_feedrate_mm_s[Y_AXIS], 1, 9999, nullptr),
+      MROW_EDIT_N(FLOAT5, Z_AXIS, MSG_VMAX_N, &planner.settings.max_feedrate_mm_s[Z_AXIS], 1, 9999, nullptr),
+      MROW_EDIT_N(FLOAT5, E_AXIS, MSG_VMAX_N, &planner.settings.max_feedrate_mm_s[E_AXIS], 1, 9999, nullptr),
+      MROW_EDIT(FLOAT5, MSG_VMIN, &planner.settings.min_feedrate_mm_s, 0, 9999, nullptr),
+      MROW_EDIT(FLOAT5, MSG_VTRAV_MIN, &planner.settings.min_travel_feedrate_mm_s, 0, 9999, nullptr)
+    };
+    void menu_advanced_velocity() { TABLE_MENU(velocity_rows); }
+
+    // M201 / M204 Acceleration
+    static const MenuRow accel_rows[] PROGMEM = {
+      MROW_BACK(MSG_ADVANCED_SETTINGS),
+      MROW_EDIT(FLOAT5_25, MSG_ACC, &planner.settings.acceleration, 25, 99000, nullptr),
+      MROW_EDIT(FLOAT5, MSG_A_RETRACT, &planner.settings.retract_acceleration, 100, 99000, nullptr),
+      MROW_EDIT(FLOAT5_25, MSG_A_TRAVEL, &planner.settings.travel_acceleration, 25, 99000, nullptr),
+      MROW_EDIT_N(LONG5_25, X_AXIS, MSG_AMAX_N, &planner.settings.max_acceleration_mm_per_s2[X_AXIS], 100, 99000, refresh_accel),
+      MROW_EDIT_N(LONG5_25, Y_AXIS, MSG_AMAX_N, &planner.settings.max_acceleration_mm_per_s2[Y_AXIS], 100, 99000, refresh_accel),
+      MROW_EDIT_N(LONG5_25, Z_AXIS, MSG_AMAX_N, &planner.settings.max_acceleration_mm_per_s2[Z_AXIS], 10, 99000, refresh_accel),
+      MROW_EDIT(LONG5_25, MSG_AMAX_E, &planner.settings.max_acceleration_mm_per_s2[E_AXIS], 100, 99000, refresh_accel)
+    };
+    void menu_advanced_acceleration() { TABLE_MENU(accel_rows); }
+  #endif
+
+  #if ENABLED(EDITABLE_STEPS_PER_UNIT)
+    // M92 Steps per mm
+    static const MenuRow steps_rows[] PROGMEM = {
+      MROW_BACK(MSG_ADVANCED_SETTINGS),
+      MROW_EDIT_N(FLOAT72, X_AXIS, MSG_N_STEPS, &planner.settings.axis_steps_per_mm[X_AXIS], 5, 9999, refresh_steps),
+      MROW_EDIT_N(FLOAT72, Y_AXIS, MSG_N_STEPS, &planner.settings.axis_steps_per_mm[Y_AXIS], 5, 9999, refresh_steps),
+      MROW_EDIT_N(FLOAT72, Z_AXIS, MSG_N_STEPS, &planner.settings.axis_steps_per_mm[Z_AXIS], 5, 9999, refresh_steps),
+      MROW_EDIT_N(FLOAT72, E_AXIS, MSG_N_STEPS, &planner.settings.axis_steps_per_mm[E_AXIS], 5, 9999, refresh_steps)
+    };
+    void menu_advanced_steps_per_mm() { TABLE_MENU(steps_rows); }
+  #endif
+
+  #if ANY(DISTINCT_E_FACTORS, XY_FREQUENCY_LIMIT, HAS_SPINDLE_ACCELERATION, LIMITED_MAX_FR_EDITING, LIMITED_MAX_ACCEL_EDITING) || NUM_AXES != 3
+    #error "ENDER_TABLE_MENUS covers this printer's config only (3 axes, one extruder, no edit limits)."
+  #endif
+
+#endif // ENDER_TABLE_MENUS
+
 #if DISABLED(SLIM_LCD_MENUS)
+
+  #if DISABLED(ENDER_TABLE_MENUS)
 
   // M203 / M205 Velocity options
   void menu_advanced_velocity() {
@@ -595,6 +651,8 @@ void menu_backlash();
     END_MENU();
   }
 
+  #endif // !ENDER_TABLE_MENUS
+
   #if ENABLED(SHAPING_MENU)
 
     void menu_advanced_input_shaping() {
@@ -657,6 +715,8 @@ void menu_backlash();
 
 #if ENABLED(EDITABLE_STEPS_PER_UNIT)
 
+  #if DISABLED(ENDER_TABLE_MENUS)
+
   // M92 Steps-per-mm
   void menu_advanced_steps_per_mm() {
     START_MENU();
@@ -680,6 +740,8 @@ void menu_backlash();
 
     END_MENU();
   }
+
+  #endif // !ENDER_TABLE_MENUS
 
 #endif // EDITABLE_STEPS_PER_UNIT
 

@@ -1740,6 +1740,10 @@
     #define ENDER_STATUS_SCREEN
   #endif
 
+  // Table-driven menus: converted menus are PROGMEM lists drawn by one routine (lcd/menu/menu_table.*)
+  // instead of Marlin's per-item macro code. Same screens, less flash. docs/FIRMWARE-OVERHAUL-2.md, phase 4.
+  #define ENDER_TABLE_MENUS
+
   //#define SOUND_MENU_ITEM   // Add a mute option to the LCD menu
   #define SOUND_ON_DEFAULT    // Buzzer/speaker default enabled state
 
