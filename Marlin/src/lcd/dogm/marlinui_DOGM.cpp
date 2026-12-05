@@ -381,7 +381,14 @@ void MarlinUI::update_language_font() {
 }
 
 // The kill screen is displayed for unrecoverable conditions
+#if ENABLED(ENDER_STATUS_SCREEN)
+  void ender_draw_kill_screen();
+#endif
+
 void MarlinUI::draw_kill_screen() {
+  #if ENABLED(ENDER_STATUS_SCREEN)
+    ender_draw_kill_screen(); return;
+  #endif
   TERN_(LIGHTWEIGHT_UI, ST7920_Lite_Status_Screen::clear_text_buffer());
   const u8g_uint_t x = 0, h4 = u8g.getHeight() / 4;
   u8g.firstPage();

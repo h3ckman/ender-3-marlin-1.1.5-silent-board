@@ -1058,6 +1058,18 @@ void Marlin::minkill(const bool steppers_off/*=false*/) {
   // Power off all steppers (for M112) or just the E steppers
   steppers_off ? stepper.disable_all_steppers() : stepper.disable_e_steppers();
 
+  #if ENABLED(ENDER_STATUS_SCREEN) && PIN_EXISTS(BEEPER) && defined(BTN_ENC)
+    // Alarm until the knob is clicked: a 0.2 s, 2 kHz beep every second.
+    // Interrupts are off and the heaters are already off, so drive the pins directly.
+    while (READ(BTN_ENC)) {
+      for (uint16_t i = 800; i-- && READ(BTN_ENC);) { TOGGLE(BEEPER_PIN); DELAY_US(250); }
+      WRITE(BEEPER_PIN, LOW);
+      for (uint16_t i = 3200; i-- && READ(BTN_ENC);) DELAY_US(250);
+      hal.watchdog_refresh();
+    }
+    WRITE(BEEPER_PIN, LOW);
+  #endif
+
   TERN_(PSU_CONTROL, powerManager.power_off());
 
   TERN_(HAS_SUICIDE, suicide());

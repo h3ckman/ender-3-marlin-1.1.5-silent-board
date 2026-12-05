@@ -820,7 +820,12 @@ void MarlinUI::init() {
     draw_status_screen();
   }
 
+  #if ENABLED(ENDER_STATUS_SCREEN)
+    FSTR_P ender_kill_error, ender_kill_component;   // For the Ender halt screen
+  #endif
+
   void MarlinUI::kill_screen(FSTR_P const lcd_error, FSTR_P const lcd_component) {
+    TERN_(ENDER_STATUS_SCREEN, { ender_kill_error = lcd_error; ender_kill_component = lcd_component; });
     init();
     status_printf(1, F(S_FMT ": " S_FMT), lcd_error, lcd_component);
     TERN_(HAS_MARLINUI_MENU, return_to_status());

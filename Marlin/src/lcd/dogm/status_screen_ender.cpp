@@ -429,6 +429,44 @@ void MarlinUI::draw_status_screen() {
   }
 }
 
+/**
+ * Halt screen: what failed, on which heater, and what to do. Drawn once; the kill loop then
+ * sounds an alarm until the knob is clicked (MarlinCore.cpp).
+ */
+extern FSTR_P ender_kill_error, ender_kill_component;
+
+// Title, then three lines of advice. An empty title shows Marlin's own message.
+static const char k_heat[]  PROGMEM = "Didn't heat up\nCheck heater and\nthermistor wiring,\nthen power-cycle.";
+static const char k_run[]   PROGMEM = "Lost heat control\nThermistor loose or\nout of its block?\nFix it, power-cycle.";
+static const char k_max[]   PROGMEM = "Reads too hot\nThermistor shorted or\nheater stuck on.\nSwitch power off now!";
+static const char k_min[]   PROGMEM = "Reads too cold\nThermistor unplugged\nor its wire broken.\nFix it, power-cycle.";
+static const char k_other[] PROGMEM = "\nPower-cycle to\nrestart.";
+
+void ender_draw_kill_screen() {
+  const FSTR_P e = ender_kill_error;
+  PGM_P const adv = e == GET_TEXT_F(MSG_ERR_HEATING_FAILED)  ? k_heat
+                  : e == GET_TEXT_F(MSG_ERR_THERMAL_RUNAWAY) ? k_run
+                  : e == GET_TEXT_F(MSG_ERR_MAXTEMP)         ? k_max
+                  : e == GET_TEXT_F(MSG_ERR_MINTEMP)         ? k_min : k_other;
+  u8g.firstPage();
+  do {
+    ui.set_font(FONT_MENU);
+    header("HALTED", "click=mute");
+    if (PAGE_CONTAINS(12, 27)) u8g.drawBitmapP(2, 12, 2, 16, icon_warn_big);
+    if (ender_kill_component && row_on_page(28)) { lcd_moveto(22, 28); lcd_put_u8str(ender_kill_component); }
+    dotted(32);
+    PGM_P p = adv;
+    for (uint8_t i = 0; i < 4; ++i) {
+      char b[22], c; uint8_t n = 0;
+      while ((c = pgm_read_byte(p)) && c != '\n') { if (n < 21) b[n++] = c; ++p; }
+      if (c) ++p;
+      b[n] = '\0';
+      if (!i && !n) { strncpy_P(b, e ? FTOP(e) : PSTR("Stopped"), 21); b[21] = '\0'; }
+      text(i ? 2 : 22, i ? 33 + i * 9 : 19, b);
+    }
+  } while (u8g.nextPage());
+}
+
 // The status message is drawn as part of each layout above
 void MarlinUI::draw_status_message(const bool) {}
 
