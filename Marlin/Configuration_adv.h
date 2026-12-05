@@ -4332,7 +4332,7 @@
   #define CUSTOM_MENU_CONFIG_ONLY_IDLE        // Only show custom menu when the machine is idle
 
   #define CONFIG_MENU_ITEM_1_DESC "Park, heat 240 (nozzle)"
-  #define CONFIG_MENU_ITEM_1_GCODE "G28 O\nG1 Z100 F600\nG1 X110 Y20 F3000\nM104 S240\nM117 Swap nozzle at 240"
+  #define CONFIG_MENU_ITEM_1_GCODE "G90\nG28 O\nG1 Z100 F600\nG1 X110 Y20 F3000\nM104 S240\nM117 Swap nozzle at 240"
   #define CONFIG_MENU_ITEM_1_CONFIRM
 
   #define CONFIG_MENU_ITEM_2_DESC "Autotune nozzle PID"

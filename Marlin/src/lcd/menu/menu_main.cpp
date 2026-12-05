@@ -355,13 +355,13 @@ void menu_main() {
         // [Select from SD/USB] (or Password First)
         if (card.isSDCardMounted())
           SUBMENU(MSG_MEDIA_MENU_SD, MEDIA_MENU_GATEWAY);
+        else if (TERN0(SHOW_UNMOUNTED_DRIVES, card.isSDCardInserted()))
+          SUBMENU(MSG_MEDIA_MENU_SD, MEDIA_MENU_GATEWAY_SD);
 
         #if ALL(SD_MENU_CONFIRM_START, ENDER_STATUS_SCREEN) && DISABLED(SDSORT_CACHE_NAMES)
           // [Print again] the last file printed from the menu
           if (card.isSDCardMounted() && sd_can_print_again()) ACTION_ITEM_F(F("Print again"), sd_print_again);
         #endif
-        else if (TERN0(SHOW_UNMOUNTED_DRIVES, card.isSDCardInserted()))
-          SUBMENU(MSG_MEDIA_MENU_SD, MEDIA_MENU_GATEWAY_SD);
 
         if (card.isFlashDriveMounted())
           SUBMENU(MSG_MEDIA_MENU_USB, MEDIA_MENU_GATEWAY);
@@ -475,7 +475,7 @@ void menu_main() {
   SUBMENU(MSG_CONFIGURATION, menu_configuration);
 
   #if ENABLED(CUSTOM_MENU_MAIN)
-    if (TERN1(CUSTOM_MENU_MAIN_ONLY_IDLE, !busy)) {
+    if (TERN1(CUSTOM_MENU_MAIN_ONLY_IDLE, !busy && !marlin.printingIsPaused())) {
       #ifdef CUSTOM_MENU_MAIN_TITLE
         SUBMENU_F(F(CUSTOM_MENU_MAIN_TITLE), custom_menus_main);
       #else

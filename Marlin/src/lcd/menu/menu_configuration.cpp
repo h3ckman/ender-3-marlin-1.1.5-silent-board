@@ -646,7 +646,7 @@ void menu_configuration() {
   BACK_ITEM(MSG_MAIN_MENU);
 
   #if ENABLED(CUSTOM_MENU_CONFIG)
-    if (TERN1(CUSTOM_MENU_CONFIG_ONLY_IDLE, !busy)) {
+    if (TERN1(CUSTOM_MENU_CONFIG_ONLY_IDLE, !busy && !marlin.printingIsPaused())) {
       #ifdef CUSTOM_MENU_CONFIG_TITLE
         SUBMENU_F(F(CUSTOM_MENU_CONFIG_TITLE), custom_menus_configuration);
       #else

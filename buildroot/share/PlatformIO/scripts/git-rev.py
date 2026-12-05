@@ -12,7 +12,7 @@ if pioutil.is_pio_build():
             return subprocess.check_output(["git", *args], cwd=env["PROJECT_DIR"], stderr=subprocess.DEVNULL).decode().strip()
         except Exception:
             return ""
-    rev = git("rev-parse", "--short=7", "HEAD") or "nogit"
+    rev = git("rev-parse", "HEAD")[:7] or "nogit"
     if git("status", "--porcelain", "--untracked-files=no", "--", "Marlin"):
         rev += "+"
     env.Append(CPPDEFINES=[("GIT_REV", env.StringifyMacro(rev))])

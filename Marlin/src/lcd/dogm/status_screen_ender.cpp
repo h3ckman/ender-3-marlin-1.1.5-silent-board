@@ -42,6 +42,7 @@
 #include "../../module/temperature.h"
 #include "../../module/printcounter.h"
 #include "../../feature/job_info.h"
+#include "../../sd/cardreader.h"
 #include "../../libs/buzzer.h"
 #if ENABLED(PLANNER_STATS)
   #include "../../feature/planner_stats.h"
@@ -129,7 +130,7 @@ static void dotted(const uint8_t y) {
 }
 
 // h:mm
-static void fmt_hm(char *b, const uint32_t s) { sprintf_P(b, PSTR("%u:%02u"), uint16_t(s / 3600), uint16_t((s / 60) % 60)); }
+static void fmt_hm(char *b, const uint32_t s) { sprintf_P(b, PSTR("%u:%02u"), uint16_t(_MIN(s / 3600, 999UL)), uint16_t((s / 60) % 60)); } // <= 7 bytes
 
 static uint8_t pct_to(const celsius_t now, const celsius_t target) {
   return target > 0 ? uint8_t(_MIN(_MAX(int32_t(now), 0L) * 100L / target, 100L)) : 0;
@@ -140,8 +141,8 @@ void MarlinUI::draw_status_screen() {
 
   static uint8_t state, pct, ph, pb;
   static celsius_t th, tht, tb, tbt;
-  static char hdr_l[22], hdr_r[9], big[8], r1[22], r2[22], temps[22], foot[22], alert[22];
-  static bool show_alert;
+  static char hdr_l[22], hdr_r[10], big[8], r1[22], r2[22], temps[22], foot[22], alert[22];
+  static bool show_alert, fresh;
 
   if (first_page) {
     const millis_t ms = millis();
@@ -149,10 +150,12 @@ void MarlinUI::draw_status_screen() {
     tb = thermalManager.wholeDegBed();     tbt = thermalManager.degTargetBed();
     const bool job = print_job_timer.isRunning() || print_job_timer.isPaused(),
                heating = (tht && th < tht - 3) || (tbt && tb < tbt - 2),
-               fresh_msg = JobInfo::msg_ms && PENDING(ms, JobInfo::msg_ms + MSG_SHOW_MS) && status_message[0];
+               fresh_msg = JobInfo::msg_ms && PENDING(ms, JobInfo::msg_ms + MSG_SHOW_MS) && status_message[0],
+               sd = card.isFileOpen();     // Host prints have no Cura comments and no file name
+    fresh = fresh_msg;
 
     state = (JobInfo::show_done && !job) ? S_DONE
-          : (heating && (!job || !JobInfo::layer)) ? S_HEATING
+          : (heating && (!job || (sd && !JobInfo::layer))) ? S_HEATING
           : job ? S_PRINTING : S_IDLE;
 
     // Chimes: preheat finished (bip-bip), print finished (rising three notes)
@@ -211,13 +214,13 @@ void MarlinUI::draw_status_screen() {
         sprintf_P(big, PSTR("%i*"), th);
         if (tht) sprintf_P(r1, PSTR("to %i" LCD_STR_DEGREE), tht); else strcpy_P(r1, PSTR("off"));
         sprintf_P(r2, PSTR("%i" LCD_STR_DEGREE " to %i" LCD_STR_DEGREE), tb, tbt);
-        if (job && JobInfo::name[0]) snprintf_P(foot, sizeof(foot), PSTR("next %s"), JobInfo::name);
+        if (job && sd && JobInfo::name[0]) snprintf_P(foot, sizeof(foot), PSTR("next %s"), JobInfo::name);
         else strlcpy(foot, status_message, sizeof(foot));
       } break;
 
       case S_PRINTING: {
         pct = get_progress_percent();
-        strlcpy(hdr_l, JobInfo::name[0] ? JobInfo::name : "PRINTING", sizeof(hdr_l));
+        strlcpy(hdr_l, sd && JobInfo::name[0] ? JobInfo::name : "PRINTING", sizeof(hdr_l));
         if (print_job_timer.isPaused()) strcpy_P(hdr_r, PSTR("PAUSED"));
         else sprintf_P(hdr_r, PSTR("%u%%"), pct);
         const int32_t left = JobInfo::remaining();
@@ -253,7 +256,7 @@ void MarlinUI::draw_status_screen() {
       case S_DONE: {
         strcpy_P(hdr_l, JobInfo::result == JobInfo::DONE ? PSTR("DONE") : PSTR("STOPPED"));
         const uint32_t d = JobInfo::last_duration;
-        sprintf_P(hdr_r, PSTR("%u:%02u:%02u"), uint16_t(d / 3600), uint16_t((d / 60) % 60), uint16_t(d % 60));
+        sprintf_P(hdr_r, PSTR("%u:%02u:%02u"), uint16_t(_MIN(d / 3600, 999UL)), uint16_t((d / 60) % 60), uint16_t(d % 60));
         strlcpy(r1, JobInfo::name, sizeof(r1));
         snprintf_P(r2, sizeof(r2), PSTR("%u layers  %u.%02u m"), JobInfo::layer_count, JobInfo::filament_cm / 100, JobInfo::filament_cm % 100);
         if (JobInfo::cura_total) { char c[8], r[8]; fmt_hm(c, JobInfo::cura_total); fmt_hm(r, d); snprintf_P(alert, sizeof(alert), PSTR("Cura %s  real %s"), c, r); }
@@ -276,7 +279,7 @@ void MarlinUI::draw_status_screen() {
       big_text(4, 21, big); big_text(70, 21, temps);
       text(4, 44, r1); text(70, 44, r2);
       dotted(47);
-      if (JobInfo::result != JobInfo::NONE && foot[0] && alert[0] && !(JobInfo::msg_ms && PENDING(millis(), JobInfo::msg_ms + MSG_SHOW_MS))) {
+      if (JobInfo::result != JobInfo::NONE && foot[0] && alert[0] && !fresh) {
         text(2, 55, alert); text(2, 63, foot);
       }
       else text(2, 59, foot);
@@ -300,7 +303,7 @@ void MarlinUI::draw_status_screen() {
       text_right(35, r2);
       dotted(39);
       text(2, 49, temps);
-      if (show_alert) alert_line(alert); else text(2, 60, foot);
+      if (show_alert && !fresh) alert_line(alert); else text(2, 60, foot);
     } break;
 
     case S_DONE:

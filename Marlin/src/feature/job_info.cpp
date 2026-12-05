@@ -47,6 +47,7 @@ void JobInfo::clean_name(char * const dst, const char * const fname, const size_
 void JobInfo::begin_preview() {
   cura_total = 0;
   layer_count = filament_cm = size_x = size_y = size_z = 0;
+  min_x = min_y = 0;
   layer_h[0] = '\0';
 }
 

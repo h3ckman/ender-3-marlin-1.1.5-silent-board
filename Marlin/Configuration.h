@@ -2762,7 +2762,7 @@
  *   M76 - Pause the print job timer
  *   M77 - Stop the print job timer
  */
-#define PRINTJOB_TIMER_AUTOSTART
+//#define PRINTJOB_TIMER_AUTOSTART  // Off: an M109 in a menu script would start a phantom print job. SD prints start/stop the timer with M24/M1001.
 
 // @section stats
 

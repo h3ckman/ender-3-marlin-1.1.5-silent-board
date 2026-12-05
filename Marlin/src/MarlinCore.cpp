@@ -196,11 +196,10 @@
 #endif
 
 #if ENABLED(PLANNER_STATS)
-
+  #include "feature/planner_stats.h"
+#endif
 #if ENABLED(ENDER_STATUS_SCREEN)
   #include "feature/job_info.h"
-#endif
-  #include "feature/planner_stats.h"
 #endif
 
 #if ENABLED(CANCEL_OBJECTS)
