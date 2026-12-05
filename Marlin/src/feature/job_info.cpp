@@ -26,25 +26,45 @@
 
 char JobInfo::name[22];
 uint32_t JobInfo::cura_total, JobInfo::cura_elapsed, JobInfo::real_layer0, JobInfo::real_mark, JobInfo::last_duration;
-uint16_t JobInfo::layer, JobInfo::layer_count, JobInfo::filament_cm;
+uint16_t JobInfo::layer, JobInfo::layer_count, JobInfo::filament_cm,
+         JobInfo::size_x, JobInfo::size_y, JobInfo::size_z, JobInfo::last_ratio_pct;
+char JobInfo::layer_h[6];
+static int16_t min_x, min_y;
 JobInfo::Result JobInfo::result; // = NONE
 bool JobInfo::show_done;
 millis_t JobInfo::msg_ms;
 
 // Keep the part of the file name that matters: drop Cura's "CE3PRO_" prefix and the extension
-void JobInfo::set_name(const char * const fname) {
+void JobInfo::clean_name(char * const dst, const char * const fname, const size_t size) {
   const char *s = fname;
   if (!strncmp_P(s, PSTR("CE3PRO_"), 7)) s += 7;
-  strlcpy(name, s, sizeof(name));
-  char * const dot = strrchr(name, '.');
+  strlcpy(dst, s, size);
+  char * const dot = strrchr(dst, '.');
   if (dot && (!strcasecmp_P(dot, PSTR(".gcode")) || !strcasecmp_P(dot, PSTR(".gco")) || !strcasecmp_P(dot, PSTR(".g"))))
     *dot = '\0';
 }
 
+void JobInfo::begin_preview() {
+  cura_total = 0;
+  layer_count = filament_cm = size_x = size_y = size_z = 0;
+  layer_h[0] = '\0';
+}
+
 void JobInfo::reset() {
-  cura_total = cura_elapsed = real_layer0 = real_mark = 0;
-  layer = layer_count = filament_cm = 0;
+  begin_preview();
+  cura_elapsed = real_layer0 = real_mark = 0;
+  layer = 0;
   show_done = false;
+}
+
+// "-12.7" -> -13: a decimal rounded to a whole number, without pulling in strtod
+static int16_t round_mm(const char *v) {
+  const bool neg = *v == '-';
+  if (neg) ++v;
+  int16_t n = atoi(v);
+  while (*v >= '0' && *v <= '9') ++v;
+  if (*v == '.' && v[1] >= '5') ++n;
+  return neg ? -n : n;
 }
 
 // If c starts with prefix p, point v at what follows
@@ -82,11 +102,22 @@ void JobInfo::comment(const char * const c) {
     }
     filament_cm = cm;
   }
+  else if (starts(c, PSTR("Layer height:"), v)) {
+    while (*v == ' ') ++v;
+    strlcpy(layer_h, v, sizeof(layer_h));
+  }
+  else if (starts(c, PSTR("MINX:"), v)) min_x = round_mm(v);
+  else if (starts(c, PSTR("MINY:"), v)) min_y = round_mm(v);
+  else if (starts(c, PSTR("MAXX:"), v)) size_x = round_mm(v) - min_x;
+  else if (starts(c, PSTR("MAXY:"), v)) size_y = round_mm(v) - min_y;
+  else if (starts(c, PSTR("MAXZ:"), v)) size_z = round_mm(v);
 }
 
 void JobInfo::finish(const bool ok) {
   last_duration = print_job_timer.duration();
   result = ok ? DONE : STOPPED;
+  // Learn how this printer compares with Cura (includes heating, so it errs long)
+  if (ok && cura_total >= 60) last_ratio_pct = uint16_t(_MIN(last_duration * 100UL / cura_total, 999UL));
   show_done = true;
 }
 

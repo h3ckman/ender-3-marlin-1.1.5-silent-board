@@ -31,6 +31,11 @@
 #include "menu_item.h"
 #include "../../sd/cardreader.h"
 
+#if ENABLED(ENDER_STATUS_SCREEN)
+  #include "../../feature/job_info.h"
+  void ender_draw_print_confirm(const bool yes, const char * const fname);
+#endif
+
 #if HAS_TFT_GCODE_PREVIEW
   #include "../tft/ui_gcode_preview.h"
 #endif
@@ -107,6 +112,21 @@ class MenuItem_sdfile : public MenuItem_sdbase {
         // The preview screen confirms the print
         preview.load(card.filename);
         MenuItem_submenu::action(fstr, Preview::screen);
+      #elif ALL(SD_MENU_CONFIRM_START, ENDER_STATUS_SCREEN)
+        // Read Cura's header for the confirm screen, then show it with Print preselected
+        JobInfo::begin_preview();
+        #if DISABLED(SDSORT_CACHE_NAMES)
+          card.scanFileEntryComments(sd_chosen_entry, JobInfo::comment);
+        #endif
+        ui.selection = true;
+        MenuItem_submenu::action(fstr, []{
+          ui.defer_status_screen();
+          const bool yes = ui.update_selection(), click = ui.use_click();
+          if (click || ui.should_draw()) {
+            ender_draw_print_confirm(yes, sd_chosen_name);
+            if (click) { if (yes) sdcard_start_selected_file(); else ui.goto_previous_screen(); }
+          }
+        });
       #elif ENABLED(SD_MENU_CONFIRM_START)
         MenuItem_submenu::action(fstr, []{
           MenuItem_confirm::select_screen(

@@ -997,6 +997,36 @@ void CardReader::openFileRead(const char * const path, const uint8_t subcall_typ
 // the user picked. The entry's 8.3 name is checked against the expected name, so a
 // stale index (e.g. the card was changed) fails instead of printing the wrong file.
 //
+#if ENABLED(ENDER_STATUS_SCREEN)
+
+  void CardReader::scanFileEntryComments(const uint16_t entry, void (*cb)(const char *), const uint16_t max_bytes/*=2048*/) {
+    if (!isMounted()) return;
+    MediaFile f;
+    if (!f.open(&getWorkDir(), entry, O_READ)) return;
+    char chunk[64], line[24];
+    uint8_t len = 0xFF;                      // 0xFF = not in a full-line comment
+    bool line_start = true;
+    for (uint16_t total = 0; total < max_bytes;) {
+      const int16_t n = f.read(chunk, sizeof(chunk));
+      if (n <= 0) break;
+      total += n;
+      for (int16_t i = 0; i < n; ++i) {
+        const char c = chunk[i];
+        if (c == '\n' || c == '\r') {
+          if (len != 0xFF) { line[len] = '\0'; cb(line); len = 0xFF; }
+          line_start = true;
+          continue;
+        }
+        if (line_start && c == ';') len = 0;
+        else if (len < sizeof(line) - 1) line[len++] = c;
+        line_start = false;
+      }
+    }
+    f.close();
+  }
+
+#endif
+
 bool CardReader::openAndPrintFileEntry(const char * const dosname, const uint16_t entry, const char * const displayName) {
   if (!isMounted()) { openFailed(dosname); return false; }
 

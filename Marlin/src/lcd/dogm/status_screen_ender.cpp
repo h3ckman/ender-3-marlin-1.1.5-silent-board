@@ -306,4 +306,44 @@ void MarlinUI::draw_status_screen() {
 // The status message is drawn as part of each layout above
 void MarlinUI::draw_status_message(const bool) {}
 
+// A button with a frame, filled when selected
+static void button(const uint8_t x, const char *label, const bool selected) {
+  if (!PAGE_CONTAINS(51, 62)) return;
+  if (selected) u8g.drawBox(x, 51, 50, 12); else u8g.drawFrame(x, 51, 50, 12);
+  u8g.setColorIndex(selected ? 0 : 1);
+  lcd_moveto(x + 25 - strlen(label) * CHAR_W / 2, 60); lcd_put_u8str(label);
+  u8g.setColorIndex(1);
+}
+
+/**
+ * "Print?" confirmation with what Cura wrote in the file's header (JobInfo, filled by
+ * CardReader::scanFileEntryComments). The real time is Cura's estimate scaled by how the
+ * last finished print compared with its own estimate.
+ */
+void ender_draw_print_confirm(const bool yes, const char * const fname) {
+  static char l1[22], l2[22], l3[22], l4[22];
+  if (ui.first_page) {
+    JobInfo::clean_name(l1, fname, sizeof(l1));
+    if (JobInfo::cura_total) {
+      char c[8]; fmt_hm(c, JobInfo::cura_total);
+      if (JobInfo::last_ratio_pct) {
+        char r[8]; fmt_hm(r, JobInfo::cura_total * JobInfo::last_ratio_pct / 100);
+        snprintf_P(l2, sizeof(l2), PSTR("Cura %s  real ~%s"), c, r);
+      }
+      else snprintf_P(l2, sizeof(l2), PSTR("Cura estimate %s"), c);
+    }
+    else strcpy_P(l2, PSTR("no Cura info"));
+    l3[0] = l4[0] = '\0';
+    if (JobInfo::filament_cm || JobInfo::layer_count)
+      snprintf_P(l3, sizeof(l3), PSTR("%u.%02u m   %u layers"), JobInfo::filament_cm / 100, JobInfo::filament_cm % 100, JobInfo::layer_count);
+    if (JobInfo::size_x)
+      snprintf_P(l4, sizeof(l4), PSTR("%ux%ux%u mm  %s mm"), JobInfo::size_x, JobInfo::size_y, JobInfo::size_z, JobInfo::layer_h);
+  }
+  ui.set_font(FONT_MENU);
+  header("PRINT?", nullptr);
+  text(2, 18, l1); text(2, 28, l2); text(2, 37, l3); text(2, 46, l4);
+  button(8, "PRINT", yes);
+  button(70, "cancel", !yes);
+}
+
 #endif // HAS_MARLINUI_U8GLIB && ENDER_STATUS_SCREEN

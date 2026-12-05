@@ -24,6 +24,7 @@ typedef const char *PGM_P;
 #define strlen_P strlen
 #define strncmp_P strncmp
 #define strcasecmp_P strcasecmp
+#define _MIN(a,b) ((a)<(b)?(a):(b))
 H
 cat > "$W/inc/MarlinConfig.h" <<'H'
 #pragma once

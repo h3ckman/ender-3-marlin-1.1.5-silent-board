@@ -39,8 +39,12 @@ int main(int argc, char **argv) {
     }
   }
   fclose(f);
-  printf("header: cura_total %us  filament %u.%02u m  layers %u\n",
-         JobInfo::cura_total, JobInfo::filament_cm / 100, JobInfo::filament_cm % 100, JobInfo::layer_count);
+  printf("header: cura_total %us  filament %u.%02u m  layers %u  layer height %s mm  size %ux%ux%u mm\n",
+         JobInfo::cura_total, JobInfo::filament_cm / 100, JobInfo::filament_cm % 100, JobInfo::layer_count,
+         JobInfo::layer_h, JobInfo::size_x, JobInfo::size_y, JobInfo::size_z);
+  // The confirm screen's "real ~" estimate learns from a finished print
+  JobInfo::finish(true);
+  printf("after finish: last_ratio %u%% (real/Cura, includes heating)\n", JobInfo::last_ratio_pct);
   printf("worst time-left error after Cura's first minute: %us\n", worst);
   return 0;
 }

@@ -44,12 +44,17 @@ public:
                   last_duration;    // Real time of the last finished job (s)
   static uint16_t layer,            // Current layer, 1-based; 0 = not started yet
                   layer_count,      // ;LAYER_COUNT:
-                  filament_cm;      // ;Filament used: in cm
+                  filament_cm,      // ;Filament used: in cm
+                  size_x, size_y, size_z,   // Model size from ;MINX:/;MAXX: etc. (mm)
+                  last_ratio_pct;   // Last finished print: real time / Cura's estimate, in %
+  static char layer_h[6];           // ;Layer height: as written ("0.12")
   static Result result;             // How the last job ended
   static bool show_done;            // Show the Done screen until the knob is clicked
   static millis_t msg_ms;           // When the status message last changed
 
-  static void set_name(const char * const fname);
+  static void clean_name(char * const dst, const char * const fname, const size_t size);
+  static void set_name(const char * const fname) { clean_name(name, fname, sizeof(name)); }
+  static void begin_preview();      // Clear the file metadata before scanning a file's header
   static void reset();              // A new job starts: clear per-job data (keeps the name)
   static void comment(const char * const c);
   static void finish(const bool ok);
