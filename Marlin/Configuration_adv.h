@@ -4194,6 +4194,9 @@
  * Auto-report temperatures with M155 S<seconds>
  */
 //#define AUTO_REPORT_TEMPERATURES // Off for flash (LCD overhaul): hosts poll M105 instead
+#if ENABLED(ENDER_HOST_PACK)
+  #define AUTO_REPORT_TEMPERATURES
+#endif
 #if ENABLED(AUTO_REPORT_TEMPERATURES) && TEMP_SENSOR_REDUNDANT
   //#define AUTO_REPORT_REDUNDANT // Include the "R" sensor in the auto-report
 #endif
@@ -4214,6 +4217,9 @@
 #if ENABLED(CAPABILITIES_REPORT)
   // Include capabilities in M115 output
   //#define EXTENDED_CAPABILITIES_REPORT // Off for flash (LCD overhaul): hosts still work, without the long Cap: list
+  #if ENABLED(ENDER_HOST_PACK)
+    #define EXTENDED_CAPABILITIES_REPORT
+  #endif
   #if ENABLED(EXTENDED_CAPABILITIES_REPORT)
     //#define M115_GEOMETRY_REPORT
   #endif

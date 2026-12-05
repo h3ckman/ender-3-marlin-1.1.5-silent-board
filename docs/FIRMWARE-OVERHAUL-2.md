@@ -42,10 +42,11 @@ All numbers are measured builds unless marked *estimate*. My estimates for new c
 | 1. Planner queue 32 | `8190ae9` | 124,686 | 4,338 | 6,734 | +1,328 RAM (*est.* 1,143) |
 | 2a. Status screen round 2 | `49f4b4c` | 127,768 | 1,256 | 6,934 | Icons, sparkline, splash, live Z, autotune progress, cooling countdown, sounds: +3,082 (*est.* ~1,950) |
 | 2b. Halt screen + alarm | `065e13b` | 128,630 | **394** | 6,946 | +866 (*est.* ~500), after trimming 416 bytes from 2a/2b |
+| 3. Host pack switch (off) | `ENDER_HOST_PACK` | 128,630 | 394 | 6,946 | Switched on: +1,494, doesn't fit even with the fuse |
 
 Phase 2 cost **3,944 bytes against ~2,450 estimated** (1.6×). Not done from phase 2: levelling progress ("Corner 2/4"), for lack of flash. It waits for phase 4.
 
-**What this means for the order:** with 394 bytes free, the OctoPrint pack (~700) doesn't fit as it stands. Phase 3 is built as a switch that's off by default, with its cost measured. Turning it on needs the phase 0 fuse change (+1,024) or phase 4.
+**What this means for the order:** with 394 bytes free, nothing else fits. The OctoPrint pack is a switch, off, measured at 1,494 bytes, and needs phase 4. **Phase 4 (the menu engine) is now the gate for everything else.**
 
 **Checked on the Mac:** the firmware and the desktop simulator build, and the host test covers the live-Z conversion. **Not yet checked:** the new screens in the simulator window (you run it; see `docs/ui/SIMULATOR.md`) and on the printer (after ISP recovery).
 
@@ -87,13 +88,12 @@ Phase 2 cost **3,944 bytes against ~2,450 estimated** (1.6×). Not done from pha
 
 ### 3. OctoPrint-ready (only when you add it)
 
-What a host wants back:
+**Built as one switch, off:** `#define ENDER_HOST_PACK` in `Configuration.h` turns on what a host wants back:
+- `HOST_KEEPALIVE_FEATURE` ("busy" pings during long waits)
+- `AUTO_REPORT_TEMPERATURES` (`M155`)
+- `EXTENDED_CAPABILITIES_REPORT`
 
-| Change | Flash |
-|---|---|
-| `HOST_KEEPALIVE_FEATURE` ("busy" pings during long waits) | +380 |
-| `AUTO_REPORT_TEMPERATURES` (`M155`) | +226 |
-| `EXTENDED_CAPABILITIES_REPORT` | small, measure then |
+**Measured: +1,494 bytes** (130,124 with round 2; *est.* ~700). That's over the limit even after the phase 0 fuse change (130,048), so **it needs phase 4.** Off, it costs nothing.
 
 `HOST_ACTION_COMMANDS` and the host prompts are **still on**.
 
@@ -132,11 +132,11 @@ Also needed for a host:
 |---|---|
 | After phases 1 and 2 (**measured**) | **394** |
 | Phase 0 fuse (optional) | 1,418 |
-| Phase 3: OctoPrint pack (~700, switch on) | ~700 |
-| Phase 4: menu engine (*est.* +12,000) | ~12,700 |
-| Phase 5: pause / filament change (5,792) | ~6,900 |
-| Levelling progress (*est.* ~400) | ~6,500 |
-| Optional: cancel objects (1,336) | ~5,200 |
+| Phase 4: menu engine (*est.* +12,000) | ~13,400 |
+| Phase 3: OctoPrint pack on (1,494, measured) | ~11,900 |
+| Phase 5: pause / filament change (5,792) | ~6,100 |
+| Levelling progress (*est.* ~400) | ~5,700 |
+| Optional: cancel objects (1,336) | ~4,400 |
 
 Everything after phase 3 needs phase 4. If phase 4 frees less than estimated, phase 5 is the first thing to drop.
 

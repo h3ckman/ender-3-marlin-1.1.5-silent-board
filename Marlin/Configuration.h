@@ -2595,6 +2595,16 @@
 // When enabled Marlin will send a busy status message to the host
 // every couple of seconds when it can't accept commands.
 //
+/**
+ * OctoPrint (or another USB host) pack: one switch for what a host wants back.
+ * HOST_KEEPALIVE_FEATURE here, AUTO_REPORT_TEMPERATURES (M155) and EXTENDED_CAPABILITIES_REPORT
+ * in Configuration_adv.h. Off: it doesn't fit yet (docs/FIRMWARE-OVERHAUL-2.md, phase 3).
+ * The host's start/end G-code also needs M75/M77, since PRINTJOB_TIMER_AUTOSTART is off.
+ */
+//#define ENDER_HOST_PACK
+#if ENABLED(ENDER_HOST_PACK)
+  #define HOST_KEEPALIVE_FEATURE
+#endif
 //#define HOST_KEEPALIVE_FEATURE      // Off for flash (LCD overhaul): only matters with a host during long waits
 #define DEFAULT_KEEPALIVE_INTERVAL 2  // Number of seconds between "busy" messages. Set with M113.
 #define BUSY_WHILE_HEATING            // Some hosts require "busy" messages even during heating
