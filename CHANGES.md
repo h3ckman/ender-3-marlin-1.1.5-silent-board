@@ -155,6 +155,7 @@ Plan and measured costs: [docs/FIRMWARE-OVERHAUL-2.md](docs/FIRMWARE-OVERHAUL-2.
 Marlin's menu macros generate a block of code for every menu line. A converted menu is instead a PROGMEM list of 16-byte rows drawn by one routine, which opens Marlin's own edit screens with the same callbacks. Upstream's code stays behind `#if DISABLED(ENDER_TABLE_MENUS)`.
 
 - **Converted (`5217cac`):** Max Speed, Acceleration, Steps/mm. −1,732 bytes, engine included.
+- **Converted (`e33ac16`):** Tune, Temperature, Preheat PLA settings, Advanced Settings → Temperature and → Filament. −2,552 bytes. Rows can be hidden per call (Cooldown only while heating) and can edit a copy that a setter applies (nozzle target, fan), as upstream does.
 - **Difference from upstream:** print, retract and travel acceleration can be set up to 99,000 instead of being capped at the largest axis maximum. The planner still limits each axis.
 - An `#error` stops the build on configs the tables don't cover (more axes or extruders, edit limits).
 

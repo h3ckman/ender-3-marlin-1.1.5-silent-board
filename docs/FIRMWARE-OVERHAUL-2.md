@@ -43,11 +43,12 @@ All numbers are measured builds unless marked *estimate*. My estimates for new c
 | 2a. Status screen round 2 | `49f4b4c` | 127,768 | 1,256 | 6,934 | Icons, sparkline, splash, live Z, autotune progress, cooling countdown, sounds: +3,082 (*est.* ~1,950) |
 | 2b. Halt screen + alarm | `065e13b` | 128,630 | **394** | 6,946 | +866 (*est.* ~500), after trimming 416 bytes from 2a/2b |
 | 3. Host pack switch (off) | `ENDER_HOST_PACK` | 128,630 | 394 | 6,946 | Switched on: +1,494, doesn't fit even with the fuse |
-| 4.1 Menu engine + Max speed, Acceleration, Steps/mm | `5217cac` | 126,902 | **2,122** | 6,930 | −1,732, engine included. The three menus were 2,866 bytes of code. |
+| 4.1 Menu engine + Max speed, Acceleration, Steps/mm | `5217cac` | 126,902 | 2,122 | 6,930 | −1,732, engine included. The three menus were 2,866 bytes of code. |
+| 4.2 Tune, Temperature, preset settings, Adv. Temperature, Filament | `e33ac16` | 124,346 | **4,678** | 6,930 | −2,552. New row types, hidden rows, copy-then-apply rows. |
 
-**Phase 4 measured so far:** the engine is ~1,350 bytes and a row is 16. A converted menu loses ~60–70% of its code once the engine is paid for. The remaining candidates (temperature, tune, preheat settings, filament, advanced settings, configuration, motion) are ~7 KB of code, so the whole phase should free **~6–7 KB in total, not 12 KB**. The menus with many runtime conditions (main, tune, motion) need the engine to hide rows, which costs a little more per row.
+**Phase 4 measured so far: −4,284 bytes.** The engine is ~1,350 bytes and a row is 16; a converted menu loses ~60–70% of its code. Left to convert: Advanced Settings (1,102; has a confirm item and a busy-only row), Configuration (856), Motion and Move (852), Main (1,598; many runtime conditions). Expect ~2–2.5 KB more, so **~6.5 KB for the whole phase**.
 
-**Checked in the simulator (2026-12-05):** you clicked through and it works. `firmware/` and the ISP image now hold build `ae48feb` (126,898 bytes).
+**Checked in the simulator (2026-12-05):** step 4.1, you clicked through and it works. `firmware/` and the ISP image hold that build, `ae48feb` (126,898 bytes). **Step 4.2 isn't checked yet.**
 
 Phase 2 cost **3,944 bytes against ~2,450 estimated** (1.6×). Not done from phase 2: levelling progress ("Corner 2/4"), for lack of flash. It waits for phase 4.
 
@@ -137,11 +138,11 @@ Also needed for a host:
 |---|---|
 | After phases 1 and 2 (**measured**) | **394** |
 | Phase 0 fuse (optional) | 1,418 |
-| Phase 4 step 1 (**measured**) | **2,122** |
-| Phase 4, the rest (*est.* +4,500) | ~6,600 |
-| Phase 3: OctoPrint pack on (1,494, measured) | ~5,100 |
-| Levelling progress (*est.* ~400) | ~4,700 |
-| Optional: cancel objects (1,336) | ~3,400 |
+| Phase 4 steps 1–2 (**measured**) | **4,678** |
+| Phase 4, the rest (*est.* +2,200) | ~6,900 |
+| Phase 3: OctoPrint pack on (1,494, measured) | ~5,400 |
+| Levelling progress (*est.* ~400) | ~5,000 |
+| Optional: cancel objects (1,336) | ~3,700 |
 | Phase 5: pause / filament change (5,792) | **doesn't fit** with the pack on |
 
 Phase 5 now competes with the OctoPrint pack: pause/filament change (5,792) fits only if the pack stays off, or with the phase 0 fuse and little else.

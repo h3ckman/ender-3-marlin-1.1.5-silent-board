@@ -39,7 +39,8 @@ Type commands into the simulator's serial window.
 | Printing | Print a Cura file from the simulated SD card | Progress bar, time left, layer and Z icons, sparkline; on layer 1 an inverted "knob sets Z" line. Turn the knob: it shows +0.01 per detent |
 | Alerts | `M220 S150` during a print | Inverted line with the warning icon |
 | Done | Let the print finish | Name, layers, filament, cooling bar, "safe in ~N min" |
-| Table menus | Configuration → Advanced Settings → Max Speed, Acceleration, Steps/mm | Same items and values as before; click one, turn, click: the value changes and stays |
+| Table menus, step 1 | Configuration → Advanced Settings → Max Speed, Acceleration, Steps/mm | Same items and values as before; click one, turn, click: the value changes and stays |
+| Table menus, step 2 | Main → Temperature; Main → Tune (during a print); Configuration → Preheat PLA Conf; Advanced Settings → Temperature, Filament | Nozzle/bed/fan edits take effect (status screen follows); Cooldown appears only while heating; Preheat PLA opens its submenu and heats; preset edits stick after Store Settings; Filament: diameter appears only with "E in mm^3" on; Autotune rows start M303 |
 | Halt | `M112` | HALTED screen with the warning icon, "M112 Shutdown" and "Power-cycle to restart."; the simulator has no speaker, so no alarm |
 
 ## What it caught already
