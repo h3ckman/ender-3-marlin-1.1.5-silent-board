@@ -54,11 +54,12 @@ All numbers are measured builds unless marked *estimate*. My estimates for new c
 
 | Feature | Flash | For minis |
 |---|---|---|
-| **Cancel objects** (`M486`) | +1,336 | Several minis on a plate: cancel the one that failed, keep printing the rest. Cura needs object labels (a post-processing script adds `M486`). |
 | **Knob = live Z on layer 1** | ~200 *est.* | Turning the knob on the print screen during the first layer adjusts Z (the squish), then goes back to speed |
 | **Cooling countdown** | ~300 *est.* | Done screen: "bed 49° — safe in ~3 min", chime at 35 °C |
 | **Autotune and levelling progress** | ~400 *est.* | "Cycle 3/8", "Corner 2/4" instead of a frozen screen |
 | **Print counter + service reminders** | +1,772 | Prints, hours, filament; "lubricate rods every 200 h" |
+
+**Deferred: cancel objects** (`M486`, +1,336). It cancels one failed mini on a multi-mini plate and keeps printing the rest. You usually print one at a time, so it waits until there's spare flash (after phase 4) or the habit changes.
 
 ### 3. OctoPrint-ready (only when you add it)
 
@@ -108,12 +109,13 @@ Also needed for a host:
 | Now (LA out) | 4,340 |
 | Phase 0 fuse (optional) | 5,364 |
 | Phase 1 (code changes, *est.*) | ~5,100 |
-| Phase 2: all five features (~4,000 incl. estimates) | ~1,100 |
-| Phase 3: OctoPrint pack (~700) | ~400 |
-| Phase 4: menu engine (*est.* +12,000) | ~12,000 |
-| Phase 5: pause / filament change (5,792) | ~6,000 |
+| Phase 2: four features (~2,700 incl. estimates) | ~2,400 |
+| Phase 3: OctoPrint pack (~700) | ~1,700 |
+| Phase 4: menu engine (*est.* +12,000) | ~13,700 |
+| Phase 5: pause / filament change (5,792) | ~7,900 |
+| Optional: cancel objects (1,336) | ~6,600 |
 
-Without phase 4, phases 0–3 just fit. Pause/filament change needs phase 4.
+Without phase 4, phases 0–3 fit with ~1.7 KB to spare. Pause/filament change needs phase 4.
 
 ## Order
 
@@ -125,6 +127,7 @@ Without phase 4, phases 0–3 just fit. Pause/filament change needs phase 4.
 
 ## Questions
 
-1. Do you print several minis per plate? That sets how early cancel objects comes.
-2. Which phase 2 features matter most to you?
-3. OK with the fuse change in phase 0? It's +1 KB, done with the programmer attached.
+1. Which phase 2 features matter most to you?
+2. OK with the fuse change in phase 0? It's +1 KB, done with the programmer attached.
+
+*Answered: usually one mini per plate, so cancel objects is deferred.*
