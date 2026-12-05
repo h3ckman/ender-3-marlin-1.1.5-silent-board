@@ -77,7 +77,7 @@ avrdude -v -p m1284p -c arduino -P /dev/cu.usbserial-120 -b 115200 -D -U flash:w
 
 After any flash to a different Marlin version, reset the EEPROM: choose **Reset** on the LCD prompt, or send `M502` then `M500`.
 
-**Build size:** the LA build uses 127,710 bytes of flash (98.2% of Optiboot's 130,048) and 5,230 of 16,384 bytes of RAM.
+**Build size:** the LA build uses 127,756 bytes of flash (98.2% of Optiboot's 130,048) and 5,231 of 16,384 bytes of RAM.
 
 ## Status
 

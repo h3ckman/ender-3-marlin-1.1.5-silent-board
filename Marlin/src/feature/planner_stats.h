@@ -36,8 +36,9 @@
  *   leaving out any wait for a free planner slot, plus the planning part alone.
  *   1,000,000 / average gives the most moves per second the CPU can sustain.
  *
- * Counts reset when a print job starts and are reported when it stops (M77, which
- * an SD print runs at the end), on serial and on the LCD status line. M9000 reports
+ * Counts reset when a print job starts and are reported once when it stops: when the
+ * end G-code turns the heaters off (PRINTJOB_TIMER_AUTOSTART stops the job there) or at
+ * M77, whichever comes first, on serial and on the LCD status line. M9000 reports
  * at any time; M9000 R resets.
  */
 
@@ -72,7 +73,8 @@ public:
 
   static void reset();
   static void report();
-  static void job_done();             // Report on serial and the LCD
+  static bool job_open;               // A job started since the last end-of-job report
+  static void job_end();              // Report once per job on serial and the LCD
 
   // Planner hooks (main loop)
   static void on_plan(const uint8_t moves_queued);

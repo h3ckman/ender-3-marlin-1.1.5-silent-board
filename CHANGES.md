@@ -89,11 +89,13 @@ Printing by name over USB (`M23` from a host such as OctoPrint) is unchanged and
 | `sync stops` | Stops caused by a command that waits for all moves to finish (`M400`, `G4`, `M900`, `M84` …). Cura's G-code has none mid-print, so these should be only a handful at the start and end. |
 | `long stops` | Stops of 2 s or more: heating waits, pauses. Not counted as starves. |
 | `max ms idle / lcd` | Longest single pass of `idle()`, and of the LCD update inside it |
-| `cpu per move` / `Cap` | CPU time per G0/G1 from parsing to planned, leaving out waits for a free planner slot (average and max), the planning step alone, and the resulting sustainable moves per second. Compare with the move rates `tools/gcode_analyze.py` reports for a file. |
+| `cpu per move` / `Cap` (an upper bound: it leaves out the main loop's other work, SD reads and LCD) | CPU time per G0/G1 from parsing to planned, leaving out waits for a free planner slot (average and max), the planning step alone, and the resulting sustainable moves per second. Compare with the move rates `tools/gcode_analyze.py` reports for a file. |
 
 **How to read it:** after every print the LCD status line shows `Stv<starves> L<during LCD> G<during G-code> Slw<slowed> Lcd<max LCD ms> Cap<moves/s>`, and the full report goes to serial. Send `M9000` any time for the report (`M9000 R` also resets it). `Stv0` means the queue never ran dry and the firmware isn't causing blobs. Starves mostly during `lcd` point to `LIGHTWEIGHT_UI` or a slower status refresh; mostly during `gcode` point to planner and parser speed-ups; `cmd queue empty` points to the SD read path.
 
-**How:** the stepper interrupt notes when the queue goes empty and when the next move is handed over (`Planner::get_current_block()`). The main loop marks its current phase in one byte, and `planner.synchronize()` marks deliberate drains. Counts reset in `Marlin::startOrResumeJob()` for a new job and are reported from `M77`, which an SD print runs when it ends. It adds 2.7 KB of flash and 74 bytes of RAM, and does nothing outside a print job except the empty check and two timer reads per command.
+**How:** the stepper interrupt notes when the queue goes empty and when the next move is handed over (`Planner::get_current_block()`). The main loop marks its current phase in one byte, and `planner.synchronize()` marks deliberate drains. Counts reset in `Marlin::startOrResumeJob()` for a new job and are reported once when the job stops: normally when the end G-code turns the heaters off (with `PRINTJOB_TIMER_AUTOSTART` that's what stops the job), otherwise at `M77`. It adds 2.7 KB of flash and 74 bytes of RAM, and does nothing outside a print job except the empty check and two timer reads per command.
+
+**Reviewed before flashing** by a second, independent pass. It found and we fixed: the LCD summary could overflow its 40-byte buffer on a long print (now `snprintf_P` into 64 bytes); the end-of-job report never ran because the heaters-off auto-stop ended the job before `M77`; and a `G92` during a stop counted one stall twice. Known limits: sending `M9000` mid-print blocks for about 25 ms while it prints (this board has no serial transmit buffer), so it can cause a starve itself; every print shows a sync stop or two from the end G-code.
 
 Marlin already holds back LCD redraws while the queue holds less than twice the longest redraw time (`MarlinUI::update()`), so starves during `lcd` are expected to be rare; the CPU time per move is the more likely limit.
 
@@ -111,8 +113,8 @@ The bootloader was confirmed on 2026-12-04 as **Optiboot at 115200** (FW 4.5, si
 
 | Build | Flash | RAM |
 |---|---|---|
-| **LA build, SD fix + planner stats with CPU timing + bed PID, no splash** (current `firmware/`) | **127,710 (98.2%)** | **5,230 (31.9%)** |
-| No-LA build, same changes (current `firmware/`) | 123,536 (95.0%) | 5,045 (30.8%) |
+| **LA build, SD fix + planner stats with CPU timing + bed PID, no splash** (current `firmware/`) | **127,756 (98.2%)** | **5,231 (31.9%)** |
+| No-LA build, same changes (current `firmware/`) | 123,594 (95.0%) | 5,046 (30.8%) |
 | LA build, SD fix + planner stats (first version) | 125,378 (96.4%) | 5,169 (31.5%) |
 | LA build, with the directory-entry SD fix (flashed 2026-12-04) | 123,768 (95.2%) | 5,119 (31.2%) |
 | No-LA build, with the directory-entry SD fix | 119,664 (92.0%) | 4,934 (30.1%) |

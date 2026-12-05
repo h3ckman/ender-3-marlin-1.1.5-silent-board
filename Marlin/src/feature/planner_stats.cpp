@@ -41,6 +41,7 @@ uint16_t PlannerStats::max_move_us, PlannerStats::max_plan_us;
 uint32_t PlannerStats::wait_us;
 volatile uint8_t PlannerStats::phase; // = PSP_OTHER
 volatile bool PlannerStats::syncing;
+bool PlannerStats::job_open;
 volatile bool PlannerStats::dry = true;
 bool PlannerStats::dry_counted, PlannerStats::dry_sync, PlannerStats::dry_cmdq_empty;
 uint8_t PlannerStats::dry_phase;
@@ -60,6 +61,7 @@ void PlannerStats::reset() {
   max_move_us = max_plan_us = 0;
   dry_counted = false; // Don't count a stop that began before the job
   if (was_enabled) stepper.wake_up();
+  job_open = true;
 }
 
 void PlannerStats::on_plan(const uint8_t moves_queued) {
@@ -151,12 +153,17 @@ void PlannerStats::report() {
                    "); sustainable ", moves_per_sec(), " moves/s");
 }
 
-void PlannerStats::job_done() {
+void PlannerStats::job_end() {
+  if (!job_open) return;  // Report each job once, whichever ending gets here first
+  job_open = false;
   report();
   #if HAS_STATUS_MESSAGE
-    char msg[40];
-    sprintf_P(msg, PSTR("Stv%u L%u G%u Slw%lu Lcd%u Cap%u"),
-      starves, starves_in[PSP_LCD], starves_in[PSP_GCODE], (unsigned long)slowed_blocks, max_lcd_ms, moves_per_sec());
+    const bool was_enabled = stepper.suspend();
+    const uint16_t s = starves, sl = starves_in[PSP_LCD], sg = starves_in[PSP_GCODE];
+    if (was_enabled) stepper.wake_up();
+    char msg[64];   // Longest possible text is 54 characters
+    snprintf_P(msg, sizeof(msg), PSTR("Stv%u L%u G%u Slw%lu Lcd%u Cap%u"),
+      s, sl, sg, (unsigned long)slowed_blocks, max_lcd_ms, moves_per_sec());
     ui.set_status(msg, true);
   #endif
 }

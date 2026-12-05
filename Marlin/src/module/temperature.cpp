@@ -37,6 +37,10 @@
 #include "planner.h"
 #include "printcounter.h"
 
+#if ENABLED(PLANNER_STATS)
+  #include "../feature/planner_stats.h"
+#endif
+
 #if ANY(HAS_COOLER, LASER_COOLANT_FLOW_METER)
   #include "../feature/cooler.h"
   #include "../feature/spindle_laser.h"
@@ -3626,6 +3630,7 @@ void Temperature::disable_all_heaters() {
     else if (can_stop) {
       print_job_timer.stop();
       ui.reset_status();
+      TERN_(PLANNER_STATS, PlannerStats::job_end()); // After reset_status, which would clear the stats line
     }
   }
 

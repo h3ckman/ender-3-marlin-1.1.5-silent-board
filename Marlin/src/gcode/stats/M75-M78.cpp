@@ -76,13 +76,8 @@ void GcodeSuite::M76() {
  * M77: Stop print timer
  */
 void GcodeSuite::M77() {
-  #if ENABLED(PLANNER_STATS)
-    const bool had_job = print_job_timer.isRunning() || print_job_timer.isPaused();
-  #endif
   print_job_timer.stop();
-  #if ENABLED(PLANNER_STATS)
-    if (had_job) PlannerStats::job_done();
-  #endif
+  TERN_(PLANNER_STATS, PlannerStats::job_end());
 }
 
 #if ENABLED(PRINTCOUNTER)

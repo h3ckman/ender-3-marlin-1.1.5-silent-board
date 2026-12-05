@@ -769,7 +769,8 @@ block_t* Planner::get_current_block() {
     // As this block is busy, advance the nonbusy block pointer
     block_buffer_nonbusy = next_block_index(block_buffer_tail);
 
-    TERN_(PLANNER_STATS, PlannerStats::on_deliver());
+    // A sync block (e.g. G92) isn't motion: the nozzle is still stopped until a real move arrives
+    TERN_(PLANNER_STATS, if (!block->is_sync()) PlannerStats::on_deliver());
 
     // Return the block
     return block;
