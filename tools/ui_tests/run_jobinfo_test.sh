@@ -40,6 +40,14 @@ cat > "$W/module/printcounter.h" <<'H'
 struct FakeTimer { uint32_t now = 0; uint32_t duration() const { return now; } };
 extern FakeTimer print_job_timer;
 H
+cat > "$W/module/planner.h" <<'H'
+#pragma once
+#include <math.h>
+#define LROUND lroundf
+enum { X_AXIS, Y_AXIS, Z_AXIS, E_AXIS };
+struct FakePlanner { float mm_per_step[4] = { 0.0125f, 0.0125f, 0.0025f, 0.0107f }; };   // 80/80/400/93 steps/mm
+inline FakePlanner planner;
+H
 c++ -std=c++17 -O1 -Wall -I"$W" -o "$W/test" "$W/feature/job_info.cpp" "$HERE/test_jobinfo.cpp"
 "$W/test" "$@"
 rm -rf "$W"

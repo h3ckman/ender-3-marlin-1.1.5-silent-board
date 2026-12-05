@@ -44,11 +44,18 @@
 #include "../../feature/job_info.h"
 #include "../../sd/cardreader.h"
 #include "../../libs/buzzer.h"
+#include "ender_icons.h"
+#if HAS_FAN
+  #include "../../module/fans.h"
+#endif
 #if ENABLED(PLANNER_STATS)
   #include "../../feature/planner_stats.h"
 #endif
 
 #define CHAR_W        6     // Menu font advance
+#ifndef GIT_REV
+  #define GIT_REV "?"
+#endif
 #define MSG_SHOW_MS   10000 // How long a new status message replaces the detail line
 
 // 8x13 digits, ':', '-' and a degree sign
@@ -108,12 +115,14 @@ static void header(const char *left, const char *right) {
   u8g.setColorIndex(1);
 }
 
-// Inverted line at the bottom for things that need attention
-static void alert_line(const char *s) {
+// Inverted line at the bottom: icon, text, optional right-aligned text
+static void inv_line(const uint8_t *ic, const char *s, const char *right=nullptr) {
   if (!PAGE_CONTAINS(53, 63)) return;
   u8g.drawBox(0, 53, LCD_PIXEL_WIDTH, 11);
   u8g.setColorIndex(0);
-  lcd_moveto(2, 61); lcd_put_u8str_max(s, LCD_PIXEL_WIDTH - 4);
+  u8g.drawBitmapP(2, 54, 1, 8, ic);
+  lcd_moveto(13, 61); lcd_put_u8str_max(s, LCD_PIXEL_WIDTH - 15);
+  if (right) { lcd_moveto(126 - strlen(right) * CHAR_W, 61); lcd_put_u8str(right); }
   u8g.setColorIndex(1);
 }
 
@@ -136,13 +145,44 @@ static uint8_t pct_to(const celsius_t now, const celsius_t target) {
   return target > 0 ? uint8_t(_MIN(_MAX(int32_t(now), 0L) * 100L / target, 100L)) : 0;
 }
 
-void MarlinUI::draw_status_screen() {
-  enum : uint8_t { S_IDLE, S_HEATING, S_PRINTING, S_DONE };
+// 8x8 icons (tools/lcd_mockup/icons.py)
+static void icon(const uint8_t x, const uint8_t y, const uint8_t *bmp) {
+  if (PAGE_CONTAINS(y, y + 7)) u8g.drawBitmapP(x, y, 1, 8, bmp);
+}
 
-  static uint8_t state, pct, ph, pb;
-  static celsius_t th, tht, tb, tbt;
-  static char hdr_l[22], hdr_r[10], big[8], r1[22], r2[22], temps[22], foot[22], alert[22];
-  static bool show_alert, fresh;
+/**
+ * Temperature history for the sparkline: one sample a second, newest last.
+ * Nozzle normally; the bed while a bed autotune runs.
+ */
+#define SPARK_N 76
+static uint8_t spark[SPARK_N], spark_len;
+
+static void spark_sample(const celsius_t t) {
+  if (spark_len < SPARK_N) spark[spark_len++] = uint8_t(_MIN(_MAX(t, 0), 255));
+  else { memmove(spark, spark + 1, SPARK_N - 1); spark[SPARK_N - 1] = uint8_t(_MIN(_MAX(t, 0), 255)); }
+}
+
+// Draw the last w samples in a box (x, y, w, h) scaled lo..hi, with a dotted target line
+static void sparkline(const uint8_t x, const uint8_t y, const uint8_t w, const uint8_t h, const int16_t lo, const int16_t hi, const int16_t target) {
+  if (!PAGE_CONTAINS(y, y + h - 1) || hi <= lo) return;
+  auto ypix = [&](int16_t v) -> uint8_t { v = constrain(v, lo, hi); return y + h - 1 - uint8_t(int32_t(v - lo) * (h - 1) / (hi - lo)); };
+  if (target > lo && target < hi) { const uint8_t ty = ypix(target); for (uint8_t i = 0; i < w; i += 2) u8g.drawPixel(x + i, ty); }
+  const uint8_t n = _MIN(spark_len, w), first = spark_len - n;
+  uint8_t prev = 0;
+  for (uint8_t i = 0; i < n; ++i) {
+    const uint8_t py = ypix(spark[first + i]), px = x + w - n + i;
+    if (i) u8g.drawVLine(px, _MIN(prev, py), _MAX(prev, py) - _MIN(prev, py) + 1); else u8g.drawPixel(px, py);
+    prev = py;
+  }
+}
+
+void MarlinUI::draw_status_screen() {
+  enum : uint8_t { S_SPLASH, S_IDLE, S_HEATING, S_PRINTING, S_DONE, S_TUNE };
+
+  static uint8_t state, pct, pb, pcool;
+  static celsius_t th, tht, tb, tbt, spark_lo, spark_hi, spark_tgt;
+  static char hdr_l[22], hdr_r[12], big[8], r1[22], r2[22], r3[22], r4[10], fan_s[5], foot[22], alert[22];
+  static bool show_alert, fresh, bed_icon;
 
   if (first_page) {
     const millis_t ms = millis();
@@ -154,41 +194,53 @@ void MarlinUI::draw_status_screen() {
                sd = card.isFileOpen();     // Host prints have no Cura comments and no file name
     fresh = fresh_msg;
 
-    state = (JobInfo::show_done && !job) ? S_DONE
+    static millis_t next_sample;
+    if (ELAPSED(ms, next_sample)) { next_sample = ms + 1000; spark_sample(JobInfo::tune_heater < 0 ? tb : th); }
+
+    state = (ms < 2500 && !job) ? S_SPLASH
+          : JobInfo::tune_cycles ? S_TUNE
+          : (JobInfo::show_done && !job) ? S_DONE
           : (heating && (!job || (sd && !JobInfo::layer))) ? S_HEATING
           : job ? S_PRINTING : S_IDLE;
 
-    // Chimes: preheat finished (bip-bip), print finished (rising three notes)
+    // Sounds: preheat done (bip-bip), first layer done (one high note), print done (three rising notes)
     static uint8_t prev_state = S_IDLE;
-    if (state != prev_state) {
+    static uint16_t prev_layer;
+    const bool entered = state != prev_state;
+    if (entered) {
       if (prev_state == S_HEATING && !job && (tht || tbt)) completion_feedback(true);  // Preheat from the menu, not print start
       if (state == S_DONE && JobInfo::result == JobInfo::DONE) { BUZZ(120, 523); BUZZ(120, 659); BUZZ(300, 784); }
       prev_state = state;
     }
+    if (JobInfo::layer == 2 && prev_layer == 1) BUZZ(100, 1047);
+    prev_layer = JobInfo::layer;
 
-    show_alert = false;
-    hdr_r[0] = r1[0] = r2[0] = foot[0] = '\0';
-    ph = pct_to(th, tht); pb = pct_to(tb, tbt);
+    show_alert = bed_icon = false;
+    hdr_r[0] = r1[0] = r2[0] = r3[0] = foot[0] = alert[0] = '\0';
+    pb = pct_to(tb, tbt);
+    spark_lo = 20; spark_hi = 215; spark_tgt = tht;
 
     switch (state) {
+
+      case S_SPLASH: break;
 
       case S_IDLE: {
         strcpy_P(hdr_l, PSTR("ENDER-3 PRO"));
         strcpy_P(hdr_r, (th > 50 || tb > 40) ? PSTR("HOT") : PSTR("READY"));
         sprintf_P(big, PSTR("%i*"), th);
-        sprintf_P(temps, PSTR("%i*"), tb);                       // Bed, big, right column
-        if (tht) sprintf_P(r1, PSTR("to %i" LCD_STR_DEGREE), tht); else strcpy_P(r1, PSTR("off"));
-        if (tbt) sprintf_P(r2, PSTR("to %i" LCD_STR_DEGREE), tbt); else strcpy_P(r2, PSTR("off"));
+        sprintf_P(r3, PSTR("%i*"), tb);                         // Bed, big, right column
+        if (tht) sprintf_P(r1, PSTR("%i" LCD_STR_DEGREE), tht); else strcpy_P(r1, PSTR("off"));
+        if (tbt) sprintf_P(r2, PSTR("%i" LCD_STR_DEGREE), tbt); else strcpy_P(r2, PSTR("off"));
         if (fresh_msg || JobInfo::result == JobInfo::NONE)
           strlcpy(foot, status_message, sizeof(foot));
         else {
+          strlcpy(alert, JobInfo::name, sizeof(alert));           // Last print card: name ...
           char t[8]; fmt_hm(t, JobInfo::last_duration);
-          snprintf_P(alert, sizeof(alert), PSTR("Last %s"), JobInfo::name);  // Reused as the card's first line
-          snprintf_P(foot, sizeof(foot), PSTR("%S %s"), JobInfo::result == JobInfo::DONE ? PSTR("OK") : PSTR("STOPPED"), t);
+          snprintf_P(foot, sizeof(foot), PSTR("%s  %S"), t, JobInfo::result == JobInfo::DONE ? PSTR("OK") : PSTR("STOPPED"));
           #if ENABLED(PLANNER_STATS)
             const size_t n = strlen(foot);
             if (PlannerStats::starves) snprintf_P(foot + n, sizeof(foot) - n, PSTR("  %u stalls"), PlannerStats::starves);
-            else snprintf_P(foot + n, sizeof(foot) - n, PSTR("  no stalls"));
+            else strlcpy_P(foot + n, PSTR("  no stalls"), sizeof(foot) - n);
           #endif
         }
       } break;
@@ -198,6 +250,7 @@ void MarlinUI::draw_status_screen() {
         static millis_t prev_ms;
         static float prev_h, prev_b, rate_h, rate_b;
         const float h = thermalManager.degHotend(0), b = thermalManager.degBed();
+        if (entered) { prev_ms = 0; rate_h = rate_b = 0; }
         if (!prev_ms || ELAPSED(ms, prev_ms + 2000)) {
           if (prev_ms) {
             const float dt = (ms - prev_ms) * 0.001f;
@@ -210,10 +263,12 @@ void MarlinUI::draw_status_screen() {
         if (tht && th < tht - 3) { if (rate_h > 0.1f) eta = _MAX(eta, int32_t((tht - h) / rate_h)); else known = false; }
         if (tbt && tb < tbt - 2) { if (rate_b > 0.02f) eta = _MAX(eta, int32_t((tbt - b) / rate_b)); else known = false; }
         strcpy_P(hdr_l, PSTR("HEATING"));
-        if (known && eta > 0) sprintf_P(hdr_r, PSTR("%um%02us"), uint16_t(eta / 60), uint16_t(eta % 60));
+        if (known && eta > 0) sprintf_P(hdr_r, PSTR("ready %um%02us"), uint16_t(_MIN(eta / 60, 99L)), uint16_t(eta % 60));
         sprintf_P(big, PSTR("%i*"), th);
         if (tht) sprintf_P(r1, PSTR("to %i" LCD_STR_DEGREE), tht); else strcpy_P(r1, PSTR("off"));
-        sprintf_P(r2, PSTR("%i" LCD_STR_DEGREE " to %i" LCD_STR_DEGREE), tb, tbt);
+        sprintf_P(r2, PSTR("%i" LCD_STR_DEGREE), tb);
+        sprintf_P(r3, PSTR("to %i" LCD_STR_DEGREE), tbt);
+        spark_hi = _MAX(tht + 5, 60);
         if (job && sd && JobInfo::name[0]) snprintf_P(foot, sizeof(foot), PSTR("next %s"), JobInfo::name);
         else strlcpy(foot, status_message, sizeof(foot));
       } break;
@@ -225,16 +280,15 @@ void MarlinUI::draw_status_screen() {
         else sprintf_P(hdr_r, PSTR("%u%%"), pct);
         const int32_t left = JobInfo::remaining();
         if (left >= 0) fmt_hm(big, left); else strcpy_P(big, PSTR("-:--"));
-        if (JobInfo::layer_count) sprintf_P(r1, PSTR("LAYER %u/%u"), JobInfo::layer, JobInfo::layer_count);
+        if (JobInfo::layer_count) sprintf_P(r1, PSTR("%u/%u"), JobInfo::layer, JobInfo::layer_count);
         const int16_t z = int16_t(LROUND(motion.position.z * 100));   // Hundredths, without float printing
-        sprintf_P(r2, PSTR("Z %s%i.%02i"), z < 0 ? "-" : "", abs(z) / 100, abs(z) % 100);
+        sprintf_P(r2, PSTR("%s%i.%02i"), z < 0 ? "-" : "", abs(z) / 100, abs(z) % 100);
         // Temperatures: plain when on target, "now>target" when not
-        char hs[12], bs[12];
-        if (tht && abs(th - tht) > 3) sprintf_P(hs, PSTR("%i" LCD_STR_DEGREE ">%i"), th, tht); else sprintf_P(hs, PSTR("%i" LCD_STR_DEGREE), th);
-        if (tbt && abs(tb - tbt) > 2) sprintf_P(bs, PSTR("%i" LCD_STR_DEGREE ">%i"), tb, tbt); else sprintf_P(bs, PSTR("%i" LCD_STR_DEGREE), tb);
-        snprintf_P(temps, sizeof(temps), PSTR(LCD_STR_THERMOMETER "%s  BED %s"), hs, bs);
-        // Bottom line: what's abnormal, else a new message, else real elapsed and expected total
-        alert[0] = '\0';
+        if (tht && abs(th - tht) > 3) sprintf_P(r3, PSTR("%i" LCD_STR_DEGREE ">%i"), th, tht); else sprintf_P(r3, PSTR("%i" LCD_STR_DEGREE), th);
+        if (tbt && abs(tb - tbt) > 2) sprintf_P(r4, PSTR("%i" LCD_STR_DEGREE ">%i"), tb, tbt); else sprintf_P(r4, PSTR("%i" LCD_STR_DEGREE), tb);
+        sprintf_P(fan_s, PSTR("%u"), Fan::pwmToPercent(fans[0].speed));
+        spark_lo = tht ? tht - 10 : 20; spark_hi = tht ? tht + 4 : 220;
+        // Bottom line: abnormal > new message > live Z on layer 1 > elapsed and expected total
         size_t n = 0;
         if (motion.feedrate_percentage != 100) n += snprintf_P(alert + n, sizeof(alert) - n, PSTR("speed %i%% "), motion.feedrate_percentage);
         if (n < sizeof(alert) && planner.flow_percentage[0] != 100) n += snprintf_P(alert + n, sizeof(alert) - n, PSTR("flow %i%% "), planner.flow_percentage[0]);
@@ -243,29 +297,53 @@ void MarlinUI::draw_status_screen() {
         #endif
         show_alert = n > 0;
         if (fresh_msg) strlcpy(foot, status_message, sizeof(foot));
-        #if ENABLED(DOUBLECLICK_FOR_Z_BABYSTEPPING)
-          else if (JobInfo::layer == 1) strcpy_P(foot, PSTR("layer 1: 2x click = Z"));  // First-layer squish, live
-        #endif
+        else if (JobInfo::layer == 1) {
+          const int16_t a = JobInfo::z_adj_um();
+          const uint16_t c = uint16_t(abs(a) + 5) / 10;                                     // Hundredths of a mm
+          sprintf_P(foot, PSTR("%c%u.%02u"), a < 0 ? '-' : '+', c / 100, c % 100);         // "+0.04"
+        }
         else {
           char e[8]; fmt_hm(e, print_job_timer.duration());
-          if (left >= 0) { char t[8]; fmt_hm(t, print_job_timer.duration() + left); snprintf_P(foot, sizeof(foot), PSTR("took %s of ~%s"), e, t); }
-          else snprintf_P(foot, sizeof(foot), PSTR("took %s"), e);
+          if (left >= 0) { char t[8]; fmt_hm(t, print_job_timer.duration() + left); snprintf_P(foot, sizeof(foot), PSTR("%s / ~%s"), e, t); }
+          else strlcpy(foot, e, sizeof(foot));
         }
       } break;
 
       case S_DONE: {
         strcpy_P(hdr_l, JobInfo::result == JobInfo::DONE ? PSTR("DONE") : PSTR("STOPPED"));
         const uint32_t d = JobInfo::last_duration;
-        sprintf_P(hdr_r, PSTR("%u:%02u:%02u"), uint16_t(_MIN(d / 3600, 999UL)), uint16_t((d / 60) % 60), uint16_t(d % 60));
+        fmt_hm(hdr_r, d);
         strlcpy(r1, JobInfo::name, sizeof(r1));
-        snprintf_P(r2, sizeof(r2), PSTR("%u layers  %u.%02u m"), JobInfo::layer_count, JobInfo::filament_cm / 100, JobInfo::filament_cm % 100);
-        if (JobInfo::cura_total) { char c[8], r[8]; fmt_hm(c, JobInfo::cura_total); fmt_hm(r, d); snprintf_P(alert, sizeof(alert), PSTR("Cura %s  real %s"), c, r); }
-        else alert[0] = '\0';
+        snprintf_P(r2, sizeof(r2), PSTR("%u  %u.%02u m"), JobInfo::layer_count, JobInfo::filament_cm / 100, JobInfo::filament_cm % 100);
+        if (JobInfo::cura_total) { char c[8], r[8]; fmt_hm(c, JobInfo::cura_total); fmt_hm(r, d); snprintf_P(alert, sizeof(alert), PSTR("Cura %s real %s"), c, r); }
+        // Cooling countdown to "safe to remove" (bed below 35 C), chime once when it gets there
+        static celsius_t cool_from; static float rate; static millis_t prev_ms; static float prev_b; static bool chimed;
+        const float b = thermalManager.degBed();
+        if (entered) { cool_from = _MAX(tb, 36); prev_ms = ms; prev_b = b; rate = 0; chimed = tb <= 35; }   // No chime if it never got hot
+        else if (ELAPSED(ms, prev_ms + 5000)) { rate = rate * 0.6f + 0.4f * (prev_b - b) * 1000.0f / (ms - prev_ms); prev_ms = ms; prev_b = b; }
+        pcool = tb <= 35 ? 100 : uint8_t(_MIN(int32_t(cool_from - tb) * 100L / _MAX(cool_from - 35, 1), 100L));
+        if (tb <= 35) { strcpy_P(r3, PSTR("cool: safe to remove")); if (!chimed) { chimed = true; BUZZ(150, 784); BUZZ(150, 1047); } }
+        else if (rate > 0.005f) snprintf_P(r3, sizeof(r3), PSTR("%i" LCD_STR_DEGREE " safe in ~%u min"), tb, uint16_t(_MIN((tb - 35) / rate / 60 + 1, 99.0f)));
+        else snprintf_P(r3, sizeof(r3), PSTR("%i" LCD_STR_DEGREE " cooling"), tb);
         #if ENABLED(PLANNER_STATS)
           if (PlannerStats::starves) snprintf_P(foot, sizeof(foot), PSTR("%u stalls  cpu %u/s"), PlannerStats::starves, PlannerStats::moves_per_sec());
           else snprintf_P(foot, sizeof(foot), PSTR("no stalls  cpu %u/s"), PlannerStats::moves_per_sec());
         #endif
-        snprintf_P(temps, sizeof(temps), PSTR(LCD_STR_THERMOMETER "%i" LCD_STR_DEGREE "  BED %i" LCD_STR_DEGREE), th, tb);
+      } break;
+
+      case S_TUNE: {
+        bed_icon = JobInfo::tune_heater < 0;
+        strcpy_P(hdr_l, bed_icon ? PSTR("AUTOTUNE BED") : PSTR("AUTOTUNE NOZZLE"));
+        sprintf_P(hdr_r, PSTR("%u/%u"), JobInfo::tune_cycle, JobInfo::tune_cycles);
+        pct = uint8_t(uint16_t(JobInfo::tune_cycle) * 100 / JobInfo::tune_cycles);
+        sprintf_P(big, PSTR("%i*"), bed_icon ? tb : th);
+        spark_tgt = JobInfo::tune_target; spark_lo = spark_tgt - 12; spark_hi = spark_tgt + 10;
+        sprintf_P(r1, PSTR("Cycle %u of %u at %i" LCD_STR_DEGREE), JobInfo::tune_cycle, JobInfo::tune_cycles, JobInfo::tune_target);
+        if (JobInfo::tune_cycle > 1) {
+          const uint32_t per = (ms - JobInfo::tune_ms) / (JobInfo::tune_cycle - 1) / 1000UL;
+          sprintf_P(r2, PSTR("~%u min, saves at end"), uint16_t(_MIN((per * (JobInfo::tune_cycles - JobInfo::tune_cycle + 1)) / 60 + 1, 99UL)));
+        }
+        else strcpy_P(r2, PSTR("saves when done"));
       } break;
     }
   }
@@ -273,25 +351,40 @@ void MarlinUI::draw_status_screen() {
   set_font(FONT_MENU);
 
   switch (state) {
+    case S_SPLASH: {
+      text(31, 14, "ENDER-3 PRO");
+      uint8_t x = big_text(20, 20, "2");
+      if (PAGE_CONTAINS(31, 32)) { u8g.drawBox(x - 1, 31, 2, 2); }
+      x = big_text(x + 3, 20, "1");
+      if (PAGE_CONTAINS(31, 32)) { u8g.drawBox(x - 1, 31, 2, 2); }
+      big_text(x + 3, 20, "3");
+      text(70, 33, "h3ckman");
+      dotted(40);
+      text(25, 51, "build " GIT_REV);
+      text(25, 61, "V1.1.5  1284P");
+    } break;
+
     case S_IDLE:
       header(hdr_l, hdr_r);
-      text(4, 18, "NOZZLE"); text(70, 18, "BED");
-      big_text(4, 21, big); big_text(70, 21, temps);
-      text(4, 44, r1); text(70, 44, r2);
-      dotted(47);
-      if (JobInfo::result != JobInfo::NONE && foot[0] && alert[0] && !fresh) {
-        text(2, 55, alert); text(2, 63, foot);
+      icon(4, 12, icon_nozzle); text(16, 19, r1);
+      icon(70, 12, icon_bed);   text(82, 19, r2);
+      big_text(4, 23, big); big_text(70, 23, r3);
+      dotted(40);
+      if (alert[0] && !fresh) {
+        icon(2, 44, icon_layers); text(13, 51, alert);
+        icon(2, 54, icon_clock);  text(13, 61, foot);
       }
-      else text(2, 59, foot);
+      else text(2, 57, foot);
       break;
 
     case S_HEATING:
       header(hdr_l, hdr_r);
-      text(2, 18, "NOZZLE"); text_right(18, r1);
-      big_text(2, 21, big); if (tht) bar(48, 24, 80, 7, ph);
-      text(2, 45, "BED"); text_right(45, r2);
-      if (tbt) bar(0, 48, LCD_PIXEL_WIDTH, 6, pb);
-      text(2, 63, foot);
+      icon(2, 12, icon_nozzle); text_right(19, r1);
+      big_text(2, 22, big);
+      sparkline(50, 22, 76, 13, spark_lo, spark_hi, spark_tgt);
+      icon(2, 41, icon_bed); text(13, 48, r2); text_right(48, r3);
+      if (tbt) bar(40, 42, 50, 6, pb);
+      text(2, 62, foot);
       break;
 
     case S_PRINTING: {
@@ -299,21 +392,39 @@ void MarlinUI::draw_status_screen() {
       bar(0, 11, LCD_PIXEL_WIDTH, 7, pct);
       const uint8_t x = big_text(2, 22, big);
       text(x + 3, 34, "left");
-      if (r1[0]) text_right(27, r1);
-      text_right(35, r2);
-      dotted(39);
-      text(2, 49, temps);
-      if (show_alert && !fresh) alert_line(alert); else text(2, 60, foot);
+      if (r1[0]) { icon(84, 21, icon_layers); text_right(28, r1); }
+      icon(84, 30, icon_z); text_right(37, r2);
+      dotted(40);
+      icon(2, 43, icon_nozzle); text(12, 50, r3);
+      { const uint8_t sx = 16 + strlen(r3) * CHAR_W; sparkline(sx, 43, 94 - sx, 9, spark_lo, spark_hi, spark_tgt); }
+      icon(98, 43, icon_fan); text_right(50, fan_s);
+      if (show_alert && !fresh) inv_line(icon_warn, alert);
+      else if (JobInfo::layer == 1 && !fresh) inv_line(icon_z, "knob sets Z", foot);
+      else {
+        icon(2, 53, icon_bed); text(12, 60, r4);
+        if (fresh) text(44, 61, foot); else { icon(44, 54, icon_clock); text(54, 61, foot); }
+      }
     } break;
 
     case S_DONE:
       header(hdr_l, hdr_r);
       text(2, 18, r1);
-      text(2, 28, r2);
-      if (alert[0]) text(2, 37, alert);
-      text(2, 46, foot);
-      dotted(49);
-      text(2, 60, temps);
+      icon(2, 21, icon_layers); text(12, 28, r2);
+      if (alert[0]) { icon(2, 30, icon_clock); text(12, 37, alert); }
+      dotted(40);
+      icon(2, 43, icon_bed); text(12, 50, r3);
+      bar(0, 53, LCD_PIXEL_WIDTH, 5, pcool);
+      text(2, 63, foot);
+      break;
+
+    case S_TUNE:
+      header(hdr_l, hdr_r);
+      bar(0, 11, LCD_PIXEL_WIDTH, 6, pct);
+      icon(2, 21, bed_icon ? icon_bed : icon_nozzle); big_text(12, 21, big);
+      sparkline(54, 20, 72, 16, spark_lo, spark_hi, spark_tgt);
+      dotted(40);
+      text(2, 50, r1);
+      text(2, 60, r2);
       break;
   }
 }
@@ -334,9 +445,6 @@ static void button(const uint8_t x, const char *label, const bool selected) {
  * About printer: one scrolling page (knob scrolls, click goes back). Lines are composed only
  * when visible, so there's no table in RAM and no menu machinery.
  */
-#ifndef GIT_REV
-  #define GIT_REV "?"
-#endif
 extern uint8_t ender_reset_cause;
 
 #define ABOUT_LINES 12
@@ -362,9 +470,8 @@ static void about_line(const uint8_t i, char *b) {
     case 8: snprintf_P(b, n, PSTR("USB host %S"), !JobInfo::host_ms ? PSTR("none")
               : ELAPSED(millis(), JobInfo::host_ms + 5000) ? PSTR("idle") : PSTR("active")); break;
     case 9: snprintf_P(b, n, PSTR("Last %s"), JobInfo::result ? JobInfo::name : "-"); break;
-    case 10: if (JobInfo::result) { const uint32_t d = JobInfo::last_duration;
-               snprintf_P(b, n, PSTR(" %S %u:%02u:%02u"), JobInfo::result == JobInfo::DONE ? PSTR("OK") : PSTR("STOPPED"),
-                          uint16_t(d / 3600), uint16_t((d / 60) % 60), uint16_t(d % 60)); } break;
+    case 10: if (JobInfo::result) { char t[8]; fmt_hm(t, JobInfo::last_duration);
+               snprintf_P(b, n, PSTR(" %S %s"), JobInfo::result == JobInfo::DONE ? PSTR("OK") : PSTR("STOPPED"), t); } break;
     #if ENABLED(PLANNER_STATS)
       case 11: if (JobInfo::result) snprintf_P(b, n, PSTR(" stalls %u cpu %u/s"), PlannerStats::starves, PlannerStats::moves_per_sec()); break;
     #endif

@@ -45,6 +45,10 @@
 
 #if ENABLED(ENDER_STATUS_SCREEN)
   #include "../feature/job_info.h"
+  #if ENABLED(BABYSTEPPING)
+    #include "../feature/babystep.h"
+    #include "../module/planner.h"
+  #endif
 #endif
 
 #if ENABLED(NOVIN3DP_GALAXY_UI)
@@ -738,6 +742,19 @@ void MarlinUI::init() {
         return;
       }
 
+    #endif
+
+    #if ALL(ENDER_STATUS_SCREEN, BABYSTEPPING)
+      // First layer: the knob sets Z (0.01 mm per detent, at most +/-1 mm), not the speed
+      if (JobInfo::layer == 1 && encoderPosition && marlin.printingIsActive()) {
+        const int16_t steps = int16_t(encoderPosition) * int16_t(LROUND(0.01f * planner.settings.axis_steps_per_mm[Z_AXIS]));
+        encoderPosition = 0;
+        if (ABS(JobInfo::z_adj_steps + steps) <= LROUND(planner.settings.axis_steps_per_mm[Z_AXIS])) {
+          babystep.add_steps(Z_AXIS, steps);
+          JobInfo::z_adj_steps += steps;
+        }
+        refresh();
+      }
     #endif
 
     #if ENABLED(ULTIPANEL_FEEDMULTIPLY)

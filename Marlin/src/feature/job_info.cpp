@@ -23,6 +23,7 @@
 
 #include "job_info.h"
 #include "../module/printcounter.h"
+#include "../module/planner.h"
 
 char JobInfo::name[22];
 uint32_t JobInfo::cura_total, JobInfo::cura_elapsed, JobInfo::real_layer0, JobInfo::real_mark, JobInfo::last_duration;
@@ -32,7 +33,12 @@ char JobInfo::layer_h[6];
 static int16_t min_x, min_y;
 JobInfo::Result JobInfo::result; // = NONE
 bool JobInfo::show_done;
-millis_t JobInfo::msg_ms, JobInfo::host_ms;
+millis_t JobInfo::msg_ms, JobInfo::host_ms, JobInfo::tune_ms;
+int8_t JobInfo::tune_heater;
+uint8_t JobInfo::tune_cycle, JobInfo::tune_cycles;
+int16_t JobInfo::tune_target, JobInfo::z_adj_steps;
+
+int16_t JobInfo::z_adj_um() { return int16_t(LROUND(z_adj_steps * 1000.0f * planner.mm_per_step[Z_AXIS])); }
 
 // Keep the part of the file name that matters: drop Cura's "CE3PRO_" prefix and the extension
 void JobInfo::clean_name(char * const dst, const char * const fname, const size_t size) {
@@ -55,6 +61,7 @@ void JobInfo::reset() {
   begin_preview();
   cura_elapsed = real_layer0 = real_mark = 0;
   layer = 0;
+  z_adj_steps = 0;
   show_done = false;
 }
 

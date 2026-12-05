@@ -51,7 +51,15 @@ public:
   static Result result;             // How the last job ended
   static bool show_done;            // Show the Done screen until the knob is clicked
   static millis_t msg_ms,           // When the status message last changed
-                  host_ms;          // When a byte last arrived over USB serial (0 = never)
+                  host_ms,          // When a byte last arrived over USB serial (0 = never)
+                  tune_ms;          // When the current autotune's first cycle started
+  // A running PID autotune (tune_cycles = 0: none)
+  static int8_t tune_heater;        // Heater id: -1 = bed, 0 = nozzle
+  static uint8_t tune_cycle, tune_cycles;
+  static int16_t tune_target;
+  // Live Z set with the knob during the first layer (babysteps this print)
+  static int16_t z_adj_steps;
+  static int16_t z_adj_um();
 
   static void clean_name(char * const dst, const char * const fname, const size_t size);
   static void set_name(const char * const fname) { clean_name(name, fname, sizeof(name)); }

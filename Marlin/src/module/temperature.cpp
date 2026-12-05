@@ -33,6 +33,10 @@
 #include "../gcode/gcode.h"
 
 #include "temperature.h"
+
+#if ENABLED(ENDER_STATUS_SCREEN)
+  #include "../feature/job_info.h"
+#endif
 #include "endstops.h"
 #include "planner.h"
 #include "printcounter.h"
@@ -744,6 +748,16 @@ void Temperature::factory_reset() {
   void Temperature::PID_autotune(const celsius_t target, const heater_id_t heater_id, const int8_t ncycles, const bool set_result/*=false*/) {
     if (ncycles < 3) return;
 
+    #if ENABLED(ENDER_STATUS_SCREEN)
+      // The status screen shows an autotune progress layout while this object lives
+      struct TuneMark {
+        TuneMark(const int8_t h, const int16_t t, const uint8_t n) {
+          JobInfo::tune_heater = h; JobInfo::tune_target = t; JobInfo::tune_cycle = 0; JobInfo::tune_cycles = n; JobInfo::tune_ms = millis();
+        }
+        ~TuneMark() { JobInfo::tune_cycles = 0; JobInfo::tune_heater = 0; }
+      } tune_mark(heater_id < 0 ? -1 : 0, target, ncycles);
+    #endif
+
     celsius_float_t current_temp = 0.0;
     int cycles = 0;
     bool heating = true;
@@ -892,6 +906,7 @@ void Temperature::factory_reset() {
           SET_CBH(soft_pwm_amount, (bias + d) >> 1);
           TERN_(HAS_STATUS_MESSAGE, ui.status_printf(0, F(S_FMT " %i/%i"), GET_TEXT(MSG_PID_CYCLE), cycles, ncycles));
           cycles++;
+          TERN_(ENDER_STATUS_SCREEN, { JobInfo::tune_cycle = cycles; if (cycles == 1) JobInfo::tune_ms = millis(); });
           minT = target;
         }
       }

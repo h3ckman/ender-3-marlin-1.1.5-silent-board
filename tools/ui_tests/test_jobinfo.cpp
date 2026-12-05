@@ -45,6 +45,10 @@ int main(int argc, char **argv) {
   // The confirm screen's "real ~" estimate learns from a finished print
   JobInfo::finish(true);
   printf("after finish: last_ratio %u%% (real/Cura, includes heating)\n", JobInfo::last_ratio_pct);
+  // Live Z on layer 1: babystep count -> microns shown on the footer (400 steps/mm = 2.5 um/step)
+  JobInfo::z_adj_steps = -20; printf("live Z: -20 steps = %d um (expect -50)\n", JobInfo::z_adj_um());
+  JobInfo::z_adj_steps = 7;   printf("live Z: +7 steps = %d um (expect 18)\n", JobInfo::z_adj_um());
+  JobInfo::reset();           printf("live Z after reset: %d um (expect 0)\n", JobInfo::z_adj_um());
   printf("worst time-left error after Cura's first minute: %us\n", worst);
   return 0;
 }
