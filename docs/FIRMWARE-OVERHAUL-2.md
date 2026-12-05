@@ -43,6 +43,11 @@ All numbers are measured builds unless marked *estimate*. My estimates for new c
 | 2a. Status screen round 2 | `49f4b4c` | 127,768 | 1,256 | 6,934 | Icons, sparkline, splash, live Z, autotune progress, cooling countdown, sounds: +3,082 (*est.* ~1,950) |
 | 2b. Halt screen + alarm | `065e13b` | 128,630 | **394** | 6,946 | +866 (*est.* ~500), after trimming 416 bytes from 2a/2b |
 | 3. Host pack switch (off) | `ENDER_HOST_PACK` | 128,630 | 394 | 6,946 | Switched on: +1,494, doesn't fit even with the fuse |
+| 4.1 Menu engine + Max speed, Acceleration, Steps/mm | `5217cac` | 126,902 | **2,122** | 6,930 | −1,732, engine included. The three menus were 2,866 bytes of code. |
+
+**Phase 4 measured so far:** the engine is ~1,350 bytes and a row is 16. A converted menu loses ~60–70% of its code once the engine is paid for. The remaining candidates (temperature, tune, preheat settings, filament, advanced settings, configuration, motion) are ~7 KB of code, so the whole phase should free **~6–7 KB in total, not 12 KB**. The menus with many runtime conditions (main, tune, motion) need the engine to hide rows, which costs a little more per row.
+
+**Not yet checked:** the converted menus in the simulator. The firmware in `firmware/` stays at round 2 (`065e13b`) until you've looked.
 
 Phase 2 cost **3,944 bytes against ~2,450 estimated** (1.6×). Not done from phase 2: levelling progress ("Corner 2/4"), for lack of flash. It waits for phase 4.
 
@@ -103,9 +108,9 @@ Also needed for a host:
 - **Tape the USB 5 V pin** so the host can't half-power the board.
 
 ### 4. A new menu engine (the big one)
-- **Why:** Marlin builds every menu line from macros, so each line becomes its own block of code: ~24 KB here.
+- **Why:** Marlin builds every menu line from macros, so each line becomes its own block of code: ~24 KB here (of which ~12 KB is the menu screens' own code; the rest is shared edit/draw code that stays).
 - **The replacement:** a **table-driven engine**. Each menu is a list in flash (label, type, target value, min/max/step, unit, action), and one shared routine draws and edits all of them.
-- *Estimate:* menus shrink to ~10–12 KB, **freeing 12+ KB**.
+- *Estimate:* ~~freeing 12+ KB~~. **Measured after step 1: ~6–7 KB in total** (see Progress).
 - **The UX payoff:** one consistent look, the order we choose, units on every value, and fewer levels. For example, Settings shows temperatures, Z offset and speeds on one page instead of three submenus.
 - **How, to limit risk:** menu by menu, each step flashable on its own and checked in the desktop simulator first:
   1. Settings (the edit-heavy screens, where most of the bytes are)
@@ -132,11 +137,14 @@ Also needed for a host:
 |---|---|
 | After phases 1 and 2 (**measured**) | **394** |
 | Phase 0 fuse (optional) | 1,418 |
-| Phase 4: menu engine (*est.* +12,000) | ~13,400 |
-| Phase 3: OctoPrint pack on (1,494, measured) | ~11,900 |
-| Phase 5: pause / filament change (5,792) | ~6,100 |
-| Levelling progress (*est.* ~400) | ~5,700 |
-| Optional: cancel objects (1,336) | ~4,400 |
+| Phase 4 step 1 (**measured**) | **2,122** |
+| Phase 4, the rest (*est.* +4,500) | ~6,600 |
+| Phase 3: OctoPrint pack on (1,494, measured) | ~5,100 |
+| Levelling progress (*est.* ~400) | ~4,700 |
+| Optional: cancel objects (1,336) | ~3,400 |
+| Phase 5: pause / filament change (5,792) | **doesn't fit** with the pack on |
+
+Phase 5 now competes with the OctoPrint pack: pause/filament change (5,792) fits only if the pack stays off, or with the phase 0 fuse and little else.
 
 Everything after phase 3 needs phase 4. If phase 4 frees less than estimated, phase 5 is the first thing to drop.
 

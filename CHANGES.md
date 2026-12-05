@@ -150,6 +150,14 @@ Plan and measured costs: [docs/FIRMWARE-OVERHAUL-2.md](docs/FIRMWARE-OVERHAUL-2.
 - **Sounds:** one high note when the first layer finishes; print done and preheat done as before.
 - **Halt screen and alarm** (`065e13b`): heating failed, thermal runaway, MAXTEMP and MINTEMP show the likely cause and next step; other halts show Marlin's message. After heaters and steppers are off, the halt loop beeps until the knob is clicked. Thermal protection is unchanged.
 
+### Table-driven menus (`ENDER_TABLE_MENUS`, `lcd/menu/menu_table.*`, `menu_advanced.cpp`)
+
+Marlin's menu macros generate a block of code for every menu line. A converted menu is instead a PROGMEM list of 16-byte rows drawn by one routine, which opens Marlin's own edit screens with the same callbacks. Upstream's code stays behind `#if DISABLED(ENDER_TABLE_MENUS)`.
+
+- **Converted (`5217cac`):** Max Speed, Acceleration, Steps/mm. −1,732 bytes, engine included.
+- **Difference from upstream:** print, retract and travel acceleration can be set up to 99,000 instead of being capped at the largest axis maximum. The planner still limits each axis.
+- An `#error` stops the build on configs the tables don't cover (more axes or extruders, edit limits).
+
 ## Bootloader boundary: why the limit is 129,024 bytes, not 130,048 (`ini/avr.ini`, `boot-pad.py`)
 
 The chip's boot section on this board starts at **0x1F800** (BOOTSZ = 1024 words): Optiboot is in its top 1 KB at 0x1FC00 and the 1 KB below is empty. Resets start at 0x1F800. PlatformIO's limit of 130,048 bytes assumes a 1 KB boot section, so the 129,550-byte LCD build (2026-12-05) put code at 0x1F800. After every reset the chip ran that code instead of Optiboot: sometimes Marlin started, sometimes it hung with a blank blue screen, and USB flashing stopped working. Recovery needs an ISP programmer: see [docs/RECOVERY-ISP.md](docs/RECOVERY-ISP.md).
