@@ -246,6 +246,10 @@ public:
   static void getAbsFilenameInCWD(char *dst);
   static void printSelectedFilename();
   static void openAndPrintFile(const char *name);   // (working directory or full path)
+  // Open the file at a directory entry index in the working directory and print it.
+  // Unlike openAndPrintFile(), this can't be fooled by duplicate 8.3 names.
+  static bool openAndPrintFileEntry(const char * const dosname, const uint16_t entry, const char * const displayName);
+  static uint16_t selectedDirEntry;                 // Directory entry index of the file last selected by index
   static void startOrResumeFilePrinting();
   static void endFilePrintNow(TERN_(SD_RESORT, const bool re_sort=false));
   static void abortFilePrintNow(TERN_(SD_RESORT, const bool re_sort=false));

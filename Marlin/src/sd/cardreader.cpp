@@ -84,6 +84,7 @@ CardReader card;
 
 card_flags_t CardReader::flag;
 char CardReader::filename[FILENAME_LENGTH], CardReader::longFilename[LONG_FILENAME_BYTES];
+uint16_t CardReader::selectedDirEntry;
 
 IF_DISABLED(NO_SD_AUTOSTART, uint8_t CardReader::autofile_index); // = 0
 
@@ -267,6 +268,7 @@ void CardReader::selectByIndex(MediaFile dir, const int16_t index) {
     if (is_visible_entity(p)) {
       if (cnt == index) {
         createFilename(filename, p);
+        selectedDirEntry = dir.curPosition() / sizeof(dir_t) - 1; // The entry readDir just returned
         return;  // 0 based index
       }
       cnt++;
@@ -980,6 +982,45 @@ void CardReader::openFileRead(const char * const path, const uint8_t subcall_typ
   }
   else
     openFailed(fname);
+}
+
+//
+// Open a file in the working directory by its directory entry index and start printing it.
+// FAT cards written by some systems can hold several files with the same 8.3 name
+// (seen on macOS: three different files all named CE3PRO~4.GCO). Opening by name, as
+// M23 does, then always gets the first of them. Opening by entry gets the exact file
+// the user picked. The entry's 8.3 name is checked against the expected name, so a
+// stale index (e.g. the card was changed) fails instead of printing the wrong file.
+//
+bool CardReader::openAndPrintFileEntry(const char * const dosname, const uint16_t entry, const char * const displayName) {
+  if (!isMounted()) { openFailed(dosname); return false; }
+
+  announceOpen(2, dosname);
+  TERN_(HAS_MEDIA_SUBCALLS, file_subcall_ctr = 0);
+
+  abortFilePrintNow();
+
+  char opened[FILENAME_LENGTH];
+  if (!myfile.open(&getWorkDir(), entry, O_READ) || !myfile.getDosName(opened) || strcasecmp(opened, dosname) != 0) {
+    myfile.close();
+    openFailed(dosname);
+    return false;
+  }
+
+  filesize = myfile.fileSize();
+  sdpos = 0;
+
+  { // Don't remove this block, as the PORT_REDIRECT is a RAII
+    PORT_REDIRECT(SerialMask::All);
+    SERIAL_ECHOLNPGM(STR_SD_FILE_OPENED, dosname, STR_SD_SIZE, filesize);
+    SERIAL_ECHOLNPGM(STR_SD_FILE_SELECTED);
+  }
+
+  ui.set_status(displayName);
+  TERN_(SET_PROGRESS_PERCENT, ui.set_progress(0));
+
+  queue.inject(F("M24"));
+  return true;
 }
 
 //

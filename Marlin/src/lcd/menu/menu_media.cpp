@@ -59,26 +59,33 @@ void lcd_sd_updir() {
 /**
  * The file chosen in the browser, captured at the moment it's clicked.
  *
- * card.filename / card.longFilename are global "currently selected" state that
- * the browser overwrites every time it redraws a row. Reading them later (when the
- * confirm screen draws, or when Print is pressed) can pick up a different file
- * than the one the user clicked. Snapshot the clicked file instead, so the name
- * shown on the confirm screen and the file that gets printed are always the same.
+ * - card.filename / card.longFilename are global "currently selected" state that the
+ *   browser overwrites as it redraws rows, so copy them at click time.
+ * - Upstream starts the print with "M23 <8.3 name>", which opens the FIRST file with
+ *   that 8.3 name. Cards written on macOS have been seen with several different files
+ *   sharing one 8.3 name, so the wrong file printed. Remember the clicked file's
+ *   directory entry too, and open exactly that entry.
  */
 static char sd_chosen_dosname[FILENAME_LENGTH];
-#if ENABLED(SD_MENU_CONFIRM_START) && !HAS_TFT_GCODE_PREVIEW
-  static char sd_chosen_name[LONG_FILENAME_BYTES > FILENAME_LENGTH ? LONG_FILENAME_BYTES : FILENAME_LENGTH];
+static char sd_chosen_name[LONG_FILENAME_BYTES > FILENAME_LENGTH ? LONG_FILENAME_BYTES : FILENAME_LENGTH];
+#if DISABLED(SDSORT_CACHE_NAMES) // With cached sort names the browser doesn't read the directory, so no entry index
+  static uint16_t sd_chosen_entry;
 #endif
 
 static void sd_remember_chosen_file() {
   strlcpy(sd_chosen_dosname, card.filename, sizeof(sd_chosen_dosname));
-  #if ENABLED(SD_MENU_CONFIRM_START) && !HAS_TFT_GCODE_PREVIEW
-    strlcpy(sd_chosen_name, card.longest_filename(), sizeof(sd_chosen_name));
+  strlcpy(sd_chosen_name, card.longest_filename(), sizeof(sd_chosen_name));
+  #if DISABLED(SDSORT_CACHE_NAMES)
+    sd_chosen_entry = card.selectedDirEntry;
   #endif
 }
 
 inline void sdcard_start_selected_file() {
-  card.openAndPrintFile(sd_chosen_dosname);
+  #if DISABLED(SDSORT_CACHE_NAMES)
+    card.openAndPrintFileEntry(sd_chosen_dosname, sd_chosen_entry, sd_chosen_name);
+  #else
+    card.openAndPrintFile(sd_chosen_dosname);
+  #endif
   ui.return_to_status();
   ui.reset_status();
 }
