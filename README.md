@@ -88,8 +88,9 @@ After any flash to a different Marlin version, reset the EEPROM: choose **Reset*
   - `M20` showed the real cause: three files on the card share the short name `CE3PRO~4.GCO`. The fix that opens the picked directory entry is flashed (build in `firmware/`), and picking the grotes file now prints the grotes file. Confirmed on the printer.
 - **Still to do:**
   - A normal print at K = 0 to confirm the extruder runs reliably.
-  - Tune K with the [K-factor test pattern](https://marlinfw.org/tools/lin_advance/k-factor.html), then put `M900 K…` in Cura's start G-code and turn coasting off.
+  - Tune K with the chevron plate `calibration/kfactor.gcode` (see FLASHING.md), then put `M900 K…` in Cura's start G-code and turn coasting off.
   - Optional: retune PID for the all-metal hotend with `M303 E0 S210 C8 U1`, then `M500`.
+  - Cura profile: `cura/Alex Minis v2 0.12mm Ender 3 Pro.curaprofile` is the newer profile with the ooze-causing changes taken back out (flow 90 %, 6.5 mm retraction at 35 mm/s, no retraction limit, no coasting, normal mesh resolution). `cura/profile/` has the same settings as text.
   - In Cura: temperature tower, flow and retraction tower calibration.
 
 ## Licence

@@ -1,27 +1,100 @@
 #!/usr/bin/env python3
-"""Generate a Linear Advance K-factor test pattern for this Ender 3 Pro.
+"""Generate a Linear Advance K-factor test plate for this Ender 3 Pro.
 
 Usage: python3 tools/k_factor_pattern.py [--k-start 0] [--k-end 1.0] [--k-step 0.05] [-o FILE]
 
-Prints one line per K value, front of the bed (K = start) to back (K = end).
-Each line is slow 20 mm -> fast 40 mm -> slow 20 mm. Where the speed changes,
-too little K shows a thin start and a blob at the end of the fast part; too much K
-shows a gap or thinning after the change. The best K gives an even line all along.
+What it prints (about 12 minutes):
+- A solid one-layer base plate, printed slowly so it sticks even on a worn bed.
+  Everything else sits on it, so the whole test peels off as one piece.
+- A row of chevrons ("<" shapes) on top of the base, 4 layers tall, one per K
+  value, K increasing from left to right. Each chevron is printed fast along
+  the arms and has to slow down hard at the tip, which is where pressure shows.
+- Raised numbers above every 0.1 of K: 0  .1  .2 ... .9  1  (the number sits
+  above the open end of its chevron's top arm; follow the arm down to its tip).
 
-Every K that is a multiple of 0.1 gets a short tab on the left of its line, and
-K values that are multiples of 0.5 get a long tab, so you can count lines.
+How to read it: peel it off and look at the tips side-on under a single light.
+- K too low: the tip bulges (a blob at the corner), and the arm just after the
+  tip is a bit thin.
+- K too high: the tip is rounded, pinched or has a gap; the arms look starved
+  right after the tip.
+- Best K: the sharpest, cleanest tip with arms of even width. If two neighbours
+  look equally good, pick the lower one.
 
-Defaults match the Cura profile used for this printer (PLA 210/65 C, 6.5 mm
-retraction at 25 mm/s) and the firmware's acceleration (500 mm/s^2).
+Defaults match the Cura profile that printed well on this printer: PLA 210/65 C,
+flow 90 %, 6.5 mm retraction at 35 mm/s, and the firmware's 500 mm/s^2.
 """
 import argparse
 import math
 
-NOZZLE = 0.4
 FILAMENT_D = 1.75
+FIL_AREA = math.pi * (FILAMENT_D / 2) ** 2
 LAYER = 0.2
-LINE_W = 0.48                           # 1.2 x nozzle, makes the line easy to judge
-E_PER_MM = LAYER * LINE_W / (math.pi * (FILAMENT_D / 2) ** 2)
+BASE_W = 0.48                 # base plate line width
+LINE_W = 0.45                 # chevron / label line width
+TEST_LAYERS = 4               # chevron layers on top of the base
+LABEL_LAYERS = 2              # number layers on top of the base
+ARM = 12.0                    # chevron arm: 12 mm across, 12 mm up/down (45 degrees)
+LINES_PER_CHEVRON = 3
+PITCH = 4.0                   # chevron to chevron, mm
+DIGIT_W, DIGIT_H = 2.4, 4.0
+MARGIN = 3.0
+BED_X, BED_Y = 220.0, 220.0
+
+# 7-segment digits: segments as pairs of (x, y) in units of the digit box
+_P = {"TL": (0, 1), "TR": (1, 1), "ML": (0, .5), "MR": (1, .5), "BL": (0, 0), "BR": (1, 0)}
+_SEG = {"a": ("TL", "TR"), "b": ("TR", "MR"), "c": ("MR", "BR"), "d": ("BL", "BR"),
+        "e": ("ML", "BL"), "f": ("TL", "ML"), "g": ("ML", "MR")}
+_DIGITS = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd",
+           "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg"}
+
+
+def label_for(k):
+    """0 -> '0', 0.3 -> '.3', 1.0 -> '1', 1.5 -> '1.5'"""
+    tenths = int(round(k * 10))
+    whole, frac = divmod(tenths, 10)
+    if frac == 0:
+        return str(whole)
+    return (str(whole) if whole else "") + "." + str(frac)
+
+
+def label_strokes(text, x, y):
+    """Line segments for text whose bottom-left corner is (x, y)."""
+    segs = []
+    for ch in text:
+        if ch == ".":
+            segs.append(((x + 0.2, y), (x + 0.8, y)))
+            x += 1.4
+            continue
+        for s in _DIGITS[ch]:
+            (ax, ay), (bx, by) = _P[_SEG[s][0]], _P[_SEG[s][1]]
+            segs.append(((x + ax * DIGIT_W, y + ay * DIGIT_H), (x + bx * DIGIT_W, y + by * DIGIT_H)))
+        x += DIGIT_W + 1.2
+    return segs
+
+
+def label_width(text):
+    return sum(1.4 if c == "." else DIGIT_W + 1.2 for c in text) - 1.2
+
+
+def chain(segs):
+    """Order segments into polylines, greedily, to keep travel short."""
+    segs = list(segs)
+    paths, cur = [], None
+    while segs:
+        best = None
+        for i, (a, b) in enumerate(segs):
+            for p, q in ((a, b), (b, a)):
+                d = 0 if cur is None else math.dist(cur, p)
+                if best is None or d < best[0]:
+                    best = (d, i, p, q)
+        d, i, p, q = best
+        segs.pop(i)
+        if cur is not None and d < 1e-6:
+            paths[-1].append(q)
+        else:
+            paths.append([p, q])
+        cur = q
+    return paths
 
 
 def main():
@@ -31,26 +104,65 @@ def main():
     ap.add_argument("--k-step", type=float, default=0.05)
     ap.add_argument("--hotend", type=int, default=210)
     ap.add_argument("--bed", type=int, default=65)
-    ap.add_argument("--slow", type=float, default=20, help="slow speed, mm/s")
-    ap.add_argument("--fast", type=float, default=70, help="fast speed, mm/s")
+    ap.add_argument("--flow", type=float, default=0.90, help="extrusion multiplier (0.90 = Cura flow 90%%)")
+    ap.add_argument("--fast", type=float, default=50, help="chevron speed, mm/s")
+    ap.add_argument("--base-speed", type=float, default=25, help="base plate speed, mm/s")
     ap.add_argument("--retract", type=float, default=6.5, help="retraction, mm")
-    ap.add_argument("--retract-speed", type=float, default=25, help="mm/s")
+    ap.add_argument("--retract-speed", type=float, default=35, help="mm/s")
     ap.add_argument("-o", "--output", default="calibration/kfactor.gcode")
     a = ap.parse_args()
 
     n = int(round((a.k_end - a.k_start) / a.k_step)) + 1
-    spacing = 5.0
-    x0 = 77.5                              # pattern is 80 mm wide, centred on X 117.5
-    y0 = 117.5 - spacing * (n - 1) / 2     # centred on Y 117.5
-    assert y0 > 20 and y0 + spacing * (n - 1) < 215, "too many lines for the bed"
+    ks = [round(a.k_start + i * a.k_step, 4) for i in range(n)]
+
+    # Layout, relative to the first chevron's tip at (0, 0)
+    chev_w = (n - 1) * PITCH + ARM + (LINES_PER_CHEVRON - 1) * LINE_W
+    label_y = ARM + 2.0
+    labels = [(k, label_for(k)) for k in ks if abs(k * 10 - round(k * 10)) < 1e-6]
+    lab_right = max([ks.index(k) * PITCH + ARM + label_width(t) / 2 for k, t in labels] + [chev_w])
+    lab_left = min([ks.index(k) * PITCH + ARM - label_width(t) / 2 for k, t in labels] + [0.0])
+    x_min, x_max = lab_left - MARGIN, lab_right + MARGIN
+    y_min, y_max = -ARM - MARGIN, label_y + DIGIT_H + MARGIN
+    ox = BED_X / 2 - (x_min + x_max) / 2
+    oy = BED_Y / 2 - (y_min + y_max) / 2
+    bx0, bx1, by0, by1 = x_min + ox, x_max + ox, y_min + oy, y_max + oy
+    assert bx0 > 10 and bx1 < BED_X - 5 and by0 > 10 and by1 < BED_Y - 5, "pattern too big for the bed"
 
     out = []
     w = out.append
-    w(f"; Linear Advance K-factor pattern, K {a.k_start:.2f}..{a.k_end:.2f} step {a.k_step:.2f}")
-    w(f"; {n} lines, front (K={a.k_start:.2f}) to back (K={a.k_end:.2f}), {spacing} mm apart")
-    w(f"; slow {a.slow} mm/s, fast {a.fast} mm/s, layer {LAYER}, width {LINE_W}")
-    w(f"; generated by tools/k_factor_pattern.py")
-    w("M117 K-factor test")
+    pos = [0.0, 0.0]
+    z = [0.0]
+    f_ret = a.retract_speed * 60
+    f_travel = 150 * 60
+
+    def e_per_mm(width):
+        return LAYER * width / FIL_AREA * a.flow
+
+    def travel(x, y, retract=True):
+        far = math.dist(pos, (x, y)) > 2.0
+        if far and retract:
+            w(f"G1 E-{a.retract} F{f_ret:.0f}")
+            w(f"G1 Z{z[0] + 0.4:.2f} F600")
+        w(f"G0 X{x:.3f} Y{y:.3f} F{f_travel}")
+        if far and retract:
+            w(f"G1 Z{z[0]:.2f} F600")
+            w(f"G1 E{a.retract} F{f_ret:.0f}")
+        pos[:] = [x, y]
+
+    def extrude(x, y, speed, width):
+        d = math.dist(pos, (x, y))
+        w(f"G1 X{x:.3f} Y{y:.3f} E{d * e_per_mm(width):.5f} F{speed * 60:.0f}")
+        pos[:] = [x, y]
+
+    def set_z(nz):
+        z[0] = nz
+        w(f"G1 Z{nz:.2f} F600")
+
+    w(f"; Linear Advance K-factor plate, K {ks[0]:.2f}..{ks[-1]:.2f} step {a.k_step:.2f}, {n} chevrons")
+    w(f"; left = K {ks[0]:.2f}, right = K {ks[-1]:.2f}; numbers above every 0.1")
+    w(f"; base {bx1 - bx0:.0f} x {by1 - by0:.0f} mm at X{bx0:.1f}..{bx1:.1f} Y{by0:.1f}..{by1:.1f}")
+    w(f"; flow {a.flow:.2f}, chevrons {a.fast} mm/s, generated by tools/k_factor_pattern.py")
+    w("M117 K-factor plate")
     w(f"M140 S{a.bed}")
     w(f"M104 S{min(175, a.hotend)}")
     w("G28")
@@ -60,59 +172,88 @@ def main():
     w(f"M190 S{a.bed}")
     w(f"M109 S{a.hotend}")
     w("M900 K0")
-    w("M107 ; fan off for this single-layer test")
+    w("M107")
     # Prime line at the left edge, like the Cura start G-code
     w("G1 X0.1 Y20 Z0.3 F5000")
     w("G1 X0.1 Y200 F1500 E15")
     w("G1 X0.4 Y200 F5000")
     w("G1 X0.4 Y20 F1500 E15")
-    w(f"G1 E-{a.retract} F{a.retract_speed*60:.0f}")
+    pos[:] = [0.4, 20.0]
+    z[0] = 0.3
+    w(f"G1 E-{a.retract} F{f_ret:.0f}")
     w("G1 Z1 F600")
 
-    f_slow, f_fast, f_travel = a.slow * 60, a.fast * 60, 150 * 60
-    f_ret = a.retract_speed * 60
+    # --- Layer 1: base plate, outline then lines along X, K = 0
+    w("; --- base plate")
+    w("M117 Base plate")
+    z[0] = LAYER
+    w(f"G0 X{bx0:.3f} Y{by0:.3f} F{f_travel}")
+    pos[:] = [bx0, by0]
+    set_z(LAYER)
+    w(f"G1 E{a.retract} F{f_ret:.0f}")
+    for x, y in ((bx1, by0), (bx1, by1), (bx0, by1), (bx0, by0)):
+        extrude(x, y, a.base_speed, BASE_W)
+    step = BASE_W * 0.95
+    y = by0 + step
+    left = True
+    travel(bx0 + step, y, retract=False)
+    while y < by1 - step / 2:
+        xa, xb = (bx0 + step, bx1 - step) if left else (bx1 - step, bx0 + step)
+        if math.dist(pos, (xa, y)) > 1e-6:
+            extrude(xa, y, a.base_speed, BASE_W)
+        extrude(xb, y, a.base_speed, BASE_W)
+        y += step
+        left = not left
 
-    def line_to(x, y, f):
-        return f"G1 X{x:.3f} Y{y:.3f} E{math.hypot(x - cur[0], y - cur[1]) * E_PER_MM:.5f} F{f:.0f}"
+    # --- Layers 2..: numbers, then chevrons
+    w("M106 S255")
+    label_paths = []
+    for k, t in labels:
+        cx = ks.index(k) * PITCH + ARM + ox
+        label_paths += chain(label_strokes(t, cx - label_width(t) / 2, label_y + oy))
 
-    for i in range(n):
-        k = a.k_start + i * a.k_step
-        y = y0 + i * spacing
-        w(f"; --- K = {k:.3f}")
-        w(f"M117 K={k:.2f}")
-        w(f"M900 K{k:.3f}")
-        tenth = abs(k * 10 - round(k * 10)) < 1e-6
-        half = abs(k * 2 - round(k * 2)) < 1e-6
-        tab = 8.0 if half else 4.0 if tenth else 0.0
-        if tab:
-            # Tab: a short line to the left of the pattern line
-            w(f"G1 X{x0 - 4 - tab:.3f} Y{y:.3f} F{f_travel}")
-            w(f"G1 Z{LAYER} F600")
-            w(f"G1 E{a.retract} F{f_ret:.0f}")
-            cur = [x0 - 4 - tab, y]
-            w(line_to(x0 - 4, y, f_slow)); cur = [x0 - 4, y]
-            w(f"G1 E-{a.retract} F{f_ret:.0f}")
-            w(f"G1 Z1 F600")
-        w(f"G1 X{x0:.3f} Y{y:.3f} F{f_travel}")
-        w(f"G1 Z{LAYER} F600")
-        w(f"G1 E{a.retract} F{f_ret:.0f}")
-        cur = [x0, y]
-        for length, f in ((20, f_slow), (40, f_fast), (20, f_slow)):
-            nx = cur[0] + length
-            w(line_to(nx, y, f)); cur = [nx, y]
+    for layer in range(TEST_LAYERS):
+        w(f"; --- layer {layer + 2}")
         w(f"G1 E-{a.retract} F{f_ret:.0f}")
-        w("G1 Z1 F600")
+        set_z(LAYER * (layer + 2))
+        w(f"G1 E{a.retract} F{f_ret:.0f}")
+        if layer < LABEL_LAYERS:
+            w("M900 K0")
+            for path in label_paths:
+                travel(*path[0], retract=math.dist(pos, path[0]) > 4)
+                for p in path[1:]:
+                    extrude(*p, 15, LINE_W)
+        for i, k in enumerate(ks):
+            tx, ty = i * PITCH + ox, oy
+            if layer == 0:
+                w(f"M117 K={k:.2f}")
+            w(f"M900 K{k:.3f}")
+            for j in range(LINES_PER_CHEVRON):
+                dx = j * LINE_W
+                top = (tx + ARM + dx, ty + ARM)
+                tip = (tx + dx, ty)
+                bot = (tx + ARM + dx, ty - ARM)
+                a0, a1 = (top, bot) if j % 2 == 0 else (bot, top)
+                if j == 0:
+                    travel(*a0)
+                else:
+                    extrude(*a0, a.fast, LINE_W)
+                extrude(*tip, a.fast, LINE_W)
+                extrude(*a1, a.fast, LINE_W)
 
+    w(f"G1 E-{a.retract} F{f_ret:.0f}")
     w("M900 K0 ; back to K = 0 until you set your value")
+    w("M107")
     w("M104 S0")
     w("M140 S0")
-    w("G1 Z10 F600")
+    w(f"G1 Z{z[0] + 10:.2f} F600")
     w("G1 X0 Y200 F6000 ; present the bed")
     w("M84")
-    w("M117 K test done")
+    w("M117 K plate done")
     with open(a.output, "w") as fh:
         fh.write("\n".join(out) + "\n")
-    print(f"Wrote {a.output}: {n} lines, K {a.k_start:.2f}..{a.k_end:.2f}, Y {y0:.1f}..{y0 + spacing*(n-1):.1f}")
+    print(f"Wrote {a.output}: {n} chevrons K {ks[0]:.2f}..{ks[-1]:.2f}, "
+          f"base {bx1 - bx0:.0f} x {by1 - by0:.0f} mm, labels {' '.join(t for _, t in labels)}")
 
 
 if __name__ == "__main__":
