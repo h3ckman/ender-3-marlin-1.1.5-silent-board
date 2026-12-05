@@ -28,17 +28,19 @@ The ATmega1284P has 130,048 bytes for firmware (Optiboot takes the rest). The cu
 | **Status screen** (the home screen) | **3,214** |
 | Fonts | 2,286 |
 
-The menus are the big pool. The home screen itself is small, so a better one costs little extra. The room has to come from menu items you don't use.
+The menus are the big pool. The home screen itself is small, so a better one costs little extra. The room has to come from menu items you don't use; you've chosen to keep the on-device settings editors, so the reclaim is smaller and the budget tighter.
 
 **Reclaim options (measured, each against the current build):**
 
 | Change | Saves | What you lose |
 |---|---|---|
-| `SLIM_LCD_MENUS` | 4,352 | LCD editing of speed/accel/jerk limits, home offsets, preheat presets, "Initialize EEPROM", Tune → Advance K. All still settable with G-code (`M203`, `M201`, `M205`, `M206`, `M900` …). |
+| `SLIM_LCD_MENUS` | 4,352 | LCD editing of speed/accel/jerk limits, home offsets, preheat presets, "Initialize EEPROM", Tune → Advance K. **Not used: you want these editable on the printer.** |
 | Stock "Info" menu off (replaced by the new About) | 2,246 | Marlin's generic info screens |
 | `PID_EDIT_MENU` off | 2,008 | Typing PID numbers on the LCD. Autotune stays; `M301`/`M304` still work. |
 | ABS preset off | 280 | ABS preheat (no enclosure: ABS isn't practical anyway) |
-| **All four together** | **9,516** | |
+| **Info + PID edit + ABS together (the plan)** | **4,550** | |
+| Info + ABS only, keeping PID editing | 2,528 | |
+| All four together, including slim menus (rejected) | 9,516 | |
 | `SPEAKER` off (plain beeper) | 1,598 | Tones and melodies; beeps stay. Not recommended: chimes are part of the plan. |
 | Host capabilities report off | 1,220 | Hosts like OctoPrint auto-detecting features. Keep if you plan a host. |
 | Bed tramming menu off | 1,416 | Not recommended: you use it. |
@@ -51,7 +53,7 @@ The menus are the big pool. The home screen itself is small, so a better one cos
 | `PRINTCOUNTER` (print count, hours, filament, service reminders) | 2,686 |
 | Marlin's full pause/park/filament-change (`ADVANCED_PAUSE_FEATURE`) | ~7,000 (overflows the chip by 4.7 KB) |
 
-With the four reclaims, **about 11.8 KB is free** for new work.
+Keeping the on-device editors and reclaiming Info + PID edit + ABS leaves **about 6.8 KB** for new work. If no host will be used, turning the capabilities report off adds about 1.2 KB more.
 
 ## 1. The home screen
 
@@ -95,7 +97,7 @@ When you pick a file, the firmware reads the first few hundred bytes of Cura's h
 **Tune** (speed, flow, nozzle, bed, fan, **babystep Z with running total**, **Linear Advance K**), **Pause**, **Stop** (with confirm). While paused: **Park**, **Filament ▸ Unload / Load / Purge**, **Resume**. That's a cheap filament swap built from custom menu G-code, not the 7 KB pause feature. Estimate for all custom items: 800 bytes.
 
 ### Removed
-The Advanced Settings editors (velocity, acceleration, jerk, steps/mm, PID numbers), preheat-preset editors, Initialize EEPROM, and ABS. You've never needed them on the knob, and every one has a G-code.
+Only typing PID numbers on the knob (autotune stays, and `M301`/`M304` still set them) and the ABS preset. **Kept on the printer:** the Advanced Settings editors for velocity, acceleration, jerk and steps/mm, preheat-preset editing, home offsets, Initialize EEPROM and Tune → Advance K. They move under Settings ▸ Advanced so the top level stays short.
 
 ### Preheat
 Keep **one: PLA at 210/65**, the same values as your profile, as a direct main-menu item. ABS goes (open frame). If you print PETG, add **PETG 235/80** as a second item (about 280 bytes). There's also "Nozzle only 210" inside Filament, for loading without heating the bed.
@@ -150,29 +152,29 @@ Estimate: 500 bytes beyond the status screen itself.
 | | Bytes |
 |---|---|
 | Free now | 2,292 |
-| Reclaim (slim menus, stock Info, PID edit, ABS) | +9,516 (measured) |
-| **Available** | **~11,800** |
+| Reclaim (stock Info, PID edit, ABS; editors kept) | +4,550 (measured) |
+| **Available** | **~6,840** |
 | New home screen (5 states, big digits) minus the stock one | ~+500 (estimate: ~3.7 KB new, 3.2 KB removed) |
 | Smart time left + layer tracking | ~600 |
 | Confirm screen with Cura metadata | ~600 |
 | About (5 pages) + USB activity | ~1,900 |
-| Custom menus (filament, maintenance, print again, Advance K) | ~900 |
+| Custom menus (filament, maintenance, print again) | ~800 |
 | Progress, chimes, cooling helper | ~500 |
 | First-layer helper, stall indicator, last print saved, M115 | ~470 |
-| **Total planned** | **~5,500** |
-| **Left** | **~6,300**, enough for PRINTCOUNTER (2.7 KB) with ~3.6 KB to spare |
+| **Total planned** | **~5,400** |
+| **Left** | **~1,450**: enough margin for estimates being off, but **no room for PRINTCOUNTER** (2.7 KB) unless the capabilities report goes (no host) and something else small does too |
 
 ## Order of work
 
 Each phase is its own commit and its own flash, tested on the printer before the next.
 
 0. **Flash the current build** (planner stats, bed PID), so later builds are compared with a known base.
-1. **Reclaim** (configuration only): slim menus, drop the stock Info menu, PID edit and ABS; set preheat to PLA 210/65; add Tune → Advance K back on its own. Low risk.
+1. **Reclaim** (configuration only): drop the stock Info menu, PID number editing and ABS; set preheat to PLA 210/65. All other on-device editors stay. Low risk.
 2. **Home screen**: the five states, big digits, exception rules, Cura layer tracking and smart time left. This is the biggest piece.
 3. **Confirm screen** with Cura metadata, plus "Print again" in the main menu.
 4. **About** pages and USB host activity; fork name in `M115`.
 5. **Menu restructure**: Filament, Maintenance, paused-print items, progress for autotune and tramming, chimes, cooling helper, first-layer helper.
-6. **Optional**: PRINTCOUNTER with service reminders, if the budget still allows.
+6. **Optional**: PRINTCOUNTER with service reminders, only if the earlier phases come in under estimate or the capabilities report goes.
 
 **Testing each phase:**
 - Build and record flash and RAM.
@@ -183,7 +185,8 @@ Each phase is its own commit and its own flash, tested on the printer before the
 ## Questions for you
 1. Do you print PETG (or anything besides PLA)? That decides the second preheat item.
 2. Do you plan to run a host (OctoPrint or similar) on this printer? That decides whether to keep the capabilities report (1.2 KB).
-3. PRINTCOUNTER with service reminders: worth 2.7 KB to you?
+3. PRINTCOUNTER with service reminders: worth giving up the capabilities report (and so host auto-detection) for? Otherwise it doesn't fit.
+5. Keep typing PID numbers on the knob too? Then the plan needs the capabilities report off (no host) to fit.
 4. Anything in the mockups you'd lay out differently? The tooling makes changes cheap.
 
 ## Editing the mockups
