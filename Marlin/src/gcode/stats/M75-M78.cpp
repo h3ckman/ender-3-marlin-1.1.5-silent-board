@@ -29,6 +29,10 @@
 
 #include "../../MarlinCore.h" // for startOrResumeJob
 
+#if ENABLED(PLANNER_STATS)
+  #include "../../feature/planner_stats.h"
+#endif
+
 #if ENABLED(DWIN_LCD_PROUI)
   #include "../../lcd/dwin/proui/dwin.h"
 #endif
@@ -72,7 +76,13 @@ void GcodeSuite::M76() {
  * M77: Stop print timer
  */
 void GcodeSuite::M77() {
+  #if ENABLED(PLANNER_STATS)
+    const bool had_job = print_job_timer.isRunning() || print_job_timer.isPaused();
+  #endif
   print_job_timer.stop();
+  #if ENABLED(PLANNER_STATS)
+    if (had_job) PlannerStats::job_done();
+  #endif
 }
 
 #if ENABLED(PRINTCOUNTER)

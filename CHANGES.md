@@ -72,6 +72,26 @@ The example already matches the remaining handoff values: max acceleration `{500
 
 Printing by name over USB (`M23` from a host such as OctoPrint) is unchanged and would still hit the duplicate. Reformatting the card or re-copying the files usually gives them unique short names again.
 
+### Planner stats: does the 8-bit CPU keep up? (`Marlin/src/feature/planner_stats.*`, `M9000`)
+
+**Why:** a blob or zit can come from the slicer (ooze, seams) or from the firmware: if the motion queue runs dry mid-print, the nozzle stops for a moment with the extruder still pressurised. On a 16 MHz ATmega1284P, dense G-code (lots of short moves) plus a slow LCD redraw can cause that. Instead of guessing, this build measures it before any speed-up work.
+
+**What it records**, from the start of each print job to its end:
+
+| Counter | Meaning |
+|---|---|
+| `blocks` / `low` / `slowed` | Moves planned; moves planned with fewer than 2 others waiting (queue nearly empty); moves stretched by `SLOWDOWN` because the queue was under half full |
+| `starves` | The stepper wanted a move and the queue was empty, for under 2 s, without a command asking for it. Total and longest time stopped are reported too. |
+| `during lcd / heat / read / gcode / other` | What the main loop was doing at the moment each starve began: LCD redraw (`ui.update()`), the heater task, reading commands from SD or serial, processing G-code and planning, or something else. This points at the fix. |
+| `cmd queue empty` | Starves where the command queue was empty too (SD reading or parsing is the bottleneck, not planning) |
+| `sync stops` | Stops caused by a command that waits for all moves to finish (`M400`, `G4`, `M900`, `M84` …). Cura's G-code has none mid-print, so these should be only a handful at the start and end. |
+| `long stops` | Stops of 2 s or more: heating waits, pauses. Not counted as starves. |
+| `max ms idle / lcd` | Longest single pass of `idle()`, and of the LCD update inside it |
+
+**How to read it:** after every print the LCD status line shows `Stv<starves> L<during LCD> G<during G-code> Slw<slowed> Lcd<max LCD ms>`, and the full report goes to serial. Send `M9000` any time for the report (`M9000 R` also resets it). `Stv0` means the queue never ran dry and the firmware isn't causing blobs. Starves mostly during `lcd` point to `LIGHTWEIGHT_UI` or a slower status refresh; mostly during `gcode` point to planner and parser speed-ups; `cmd queue empty` points to the SD read path.
+
+**How:** the stepper interrupt notes when the queue goes empty and when the next move is handed over (`Planner::get_current_block()`). The main loop marks its current phase in one byte, and `planner.synchronize()` marks deliberate drains. Counts reset in `Marlin::startOrResumeJob()` for a new job and are reported from `M77`, which an SD print runs when it ends. It adds 1,610 bytes of flash and 50 bytes of RAM, and does nothing outside a print job except the empty check.
+
 ## Decided against
 - **Mesh bed leveling.** You level manually with your own G-code.
 - **Firmware retraction (`FWRETRACT`).** Cura handles retraction, and the retraction-tower plugin needs firmware retraction off.
@@ -86,7 +106,9 @@ The bootloader was confirmed on 2026-12-04 as **Optiboot at 115200** (FW 4.5, si
 
 | Build | Flash | RAM |
 |---|---|---|
-| **LA build, with the directory-entry SD fix** (current `firmware/`) | **123,768 (95.2%)** | **5,119 (31.2%)** |
+| **LA build, SD fix + planner stats** (current `firmware/`) | **125,378 (96.4%)** | **5,169 (31.5%)** |
+| No-LA build, SD fix + planner stats (current `firmware/`) | 121,240 (93.2%) | 4,984 (30.4%) |
+| LA build, with the directory-entry SD fix (flashed 2026-12-04) | 123,768 (95.2%) | 5,119 (31.2%) |
 | No-LA build, with the directory-entry SD fix | 119,664 (92.0%) | 4,934 (30.1%) |
 | LA build with only the first SD attempt (flashed 2026-12-04 evening) | 123,286 | 5,115 |
 | LA build before any SD change (the first flash) | 123,254 | 5,036 |

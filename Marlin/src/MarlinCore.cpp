@@ -195,6 +195,10 @@
   #include "feature/powerloss.h"
 #endif
 
+#if ENABLED(PLANNER_STATS)
+  #include "feature/planner_stats.h"
+#endif
+
 #if ENABLED(CANCEL_OBJECTS)
   #include "feature/cancel_object.h"
 #endif
@@ -400,6 +404,7 @@ void Marlin::startOrResumeJob() {
     TERN_(LCD_SHOW_E_TOTAL, motion.e_move_accumulator = 0);
     TERN_(SET_REMAINING_TIME, ui.reset_remaining_time());
     TERN_(HAS_PRUSA_MMU3, MMU3::operation_statistics.reset_per_print_stats());
+    TERN_(PLANNER_STATS, PlannerStats::reset());
   }
   print_job_timer.start();
 }
@@ -457,7 +462,10 @@ void Marlin::startOrResumeJob() {
  */
 void Marlin::manage_inactivity(const bool no_stepper_sleep/*=false*/) {
 
-  queue.get_available_commands();
+  {
+    TERN_(PLANNER_STATS, PlannerStats::Phase stats_phase(PSP_READ));
+    queue.get_available_commands();
+  }
 
   const millis_t ms = millis();
 
@@ -825,6 +833,8 @@ void Marlin::idle(const bool no_stepper_sleep/*=false*/) {
     CodeProfiler idle_profiler;
   #endif
 
+  TERN_(PLANNER_STATS, PlannerStats::MaxTimer stats_idle_timer(PlannerStats::max_idle_ms));
+
   #if ENABLED(MARLIN_DEV_MODE)
     static uint16_t idle_depth = 0;
     if (++idle_depth > 5) SERIAL_ECHOLNPGM("Marlin::idle() call depth: ", idle_depth);
@@ -837,7 +847,10 @@ void Marlin::idle(const bool no_stepper_sleep/*=false*/) {
   manage_inactivity(no_stepper_sleep);
 
   // Manage Heaters (and Watchdog)
-  thermalManager.task();
+  {
+    TERN_(PLANNER_STATS, PlannerStats::Phase stats_phase(PSP_HEAT));
+    thermalManager.task();
+  }
 
   // Max7219 heartbeat, animation, etc
   TERN_(MAX7219_DEBUG, max7219.idle_tasks());
@@ -913,7 +926,11 @@ void Marlin::idle(const bool no_stepper_sleep/*=false*/) {
   #if ANY(SOVOL_SV06_RTS, CREALITY_RTS)
     RTS_Update();
   #else
+  {
+    TERN_(PLANNER_STATS, PlannerStats::Phase stats_phase(PSP_LCD));
+    TERN_(PLANNER_STATS, PlannerStats::MaxTimer stats_lcd_timer(PlannerStats::max_lcd_ms));
     ui.update();
+  }
   #endif
 
   // Run i2c Position Encoders
@@ -1858,7 +1875,10 @@ void loop() {
       if (marlin.is(MF_SD_COMPLETE)) finishSDPrinting();
     #endif
 
-    queue.advance();
+    {
+      TERN_(PLANNER_STATS, PlannerStats::Phase stats_phase(PSP_GCODE));
+      queue.advance();
+    }
 
     #if ANY(POWER_OFF_TIMER, POWER_OFF_WAIT_FOR_COOLDOWN)
       powerManager.checkAutoPowerOff();

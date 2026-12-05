@@ -357,6 +357,7 @@
  * M995 - Touch screen calibration for TFT display
  * M997 - Perform in-application firmware update
  * M999 - Restart after being stopped by error
+ * M9000 - Report planner stats for this print. 'M9000 R' resets them. (Requires PLANNER_STATS)
  * M7422 - Dump the Creality v4.2.x bootloader info page. (Requires CREALITY_BOOTLOADER_INFO_DUMP)
  *
  * D... - Custom Development G-code. Add hooks to "gcode_D.cpp" for developers to test features. (Requires MARLIN_DEV_MODE)
@@ -1398,6 +1399,10 @@ private:
 
   #if HAS_MEDIA
     static void M1001();
+  #endif
+
+  #if ENABLED(PLANNER_STATS)
+    static void M9000();
   #endif
 
   #if DGUS_LCD_UI_MKS

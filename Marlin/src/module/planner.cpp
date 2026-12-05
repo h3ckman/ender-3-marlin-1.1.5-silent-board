@@ -105,6 +105,10 @@
   #include "../feature/cancel_object.h"
 #endif
 
+#if ENABLED(PLANNER_STATS)
+  #include "../feature/planner_stats.h"
+#endif
+
 #if ENABLED(POWER_LOSS_RECOVERY)
   #include "../feature/powerloss.h"
 #endif
@@ -765,11 +769,14 @@ block_t* Planner::get_current_block() {
     // As this block is busy, advance the nonbusy block pointer
     block_buffer_nonbusy = next_block_index(block_buffer_tail);
 
+    TERN_(PLANNER_STATS, PlannerStats::on_deliver());
+
     // Return the block
     return block;
   }
 
   // The queue became empty
+  TERN_(PLANNER_STATS, PlannerStats::on_empty());
   TERN_(HAS_WIRED_LCD, clear_block_buffer_runtime()); // paranoia. Buffer is empty now - so reset accumulated time to zero.
 
   return nullptr;
@@ -1675,6 +1682,7 @@ float Planner::get_axis_position_mm(const AxisEnum axis) {
  * Block until the planner is finished processing
  */
 void Planner::synchronize() {
+  TERN_(PLANNER_STATS, PlannerStats::Sync stats_sync);
   while (busy()) marlin.idle();
 }
 
@@ -2201,6 +2209,7 @@ bool Planner::_populate_block(
 
   // Get the number of non busy movements in queue (non busy means that they can be altered)
   const uint8_t moves_queued = nonbusy_movesplanned();
+  TERN_(PLANNER_STATS, PlannerStats::on_plan(moves_queued));
 
   // Slow down when the buffer starts to empty, rather than wait at the corner for a buffer refill
   #if ANY(SLOWDOWN, HAS_WIRED_LCD) || defined(XY_FREQUENCY_LIMIT)
@@ -2221,6 +2230,7 @@ bool Planner::_populate_block(
         // Buffer is draining so add extra time. The amount of time added increases if the buffer is still emptied more.
         const int32_t nst = segment_time_us + LROUND(2 * time_diff / moves_queued);
         inverse_secs = 1000000.0f / nst;
+        TERN_(PLANNER_STATS, PlannerStats::on_slowdown());
         #if defined(XY_FREQUENCY_LIMIT) || HAS_WIRED_LCD
           segment_time_us = nst;
         #endif

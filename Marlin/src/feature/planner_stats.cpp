@@ -1,0 +1,130 @@
+/**
+ * Marlin 3D Printer Firmware
+ * Copyright (c) 2026 MarlinFirmware [https://github.com/MarlinFirmware/Marlin]
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "../inc/MarlinConfig.h"
+
+#if ENABLED(PLANNER_STATS)
+
+#include "planner_stats.h"
+#include "../module/printcounter.h"
+#include "../module/stepper.h"
+#include "../gcode/queue.h"
+#include "../lcd/marlinui.h"
+
+#define LONG_STOP_MS 2000
+
+uint32_t PlannerStats::blocks, PlannerStats::low_blocks, PlannerStats::slowed_blocks;
+uint16_t PlannerStats::max_idle_ms, PlannerStats::max_lcd_ms;
+uint16_t PlannerStats::starves, PlannerStats::sync_stops, PlannerStats::long_stops,
+         PlannerStats::starves_in[PSP_COUNT], PlannerStats::starves_cmdq_empty;
+uint32_t PlannerStats::starve_ms;
+uint16_t PlannerStats::max_starve_ms;
+volatile uint8_t PlannerStats::phase; // = PSP_OTHER
+volatile bool PlannerStats::syncing;
+volatile bool PlannerStats::dry = true;
+bool PlannerStats::dry_counted, PlannerStats::dry_sync, PlannerStats::dry_cmdq_empty;
+uint8_t PlannerStats::dry_phase;
+millis_t PlannerStats::dry_start;
+
+static inline bool job_running() { return print_job_timer.isRunning(); }
+
+void PlannerStats::reset() {
+  const bool was_enabled = stepper.suspend();
+  blocks = low_blocks = slowed_blocks = 0;
+  max_idle_ms = max_lcd_ms = 0;
+  starves = sync_stops = long_stops = starves_cmdq_empty = 0;
+  for (uint8_t i = 0; i < PSP_COUNT; ++i) starves_in[i] = 0;
+  starve_ms = 0;
+  max_starve_ms = 0;
+  dry_counted = false; // Don't count a stop that began before the job
+  if (was_enabled) stepper.wake_up();
+}
+
+void PlannerStats::on_plan(const uint8_t moves_queued) {
+  if (!job_running()) return;
+  ++blocks;
+  if (moves_queued < 2) ++low_blocks;
+}
+
+void PlannerStats::on_slowdown() {
+  if (job_running()) ++slowed_blocks;
+}
+
+// ISR: the stepper wants a block and the queue is empty
+void PlannerStats::begin_dry() {
+  dry = true;
+  dry_start = millis();
+  dry_counted = job_running();
+  dry_sync = syncing;
+  dry_phase = phase;
+  dry_cmdq_empty = queue.ring_buffer.empty();
+}
+
+// ISR: a block is being delivered after the queue was empty
+void PlannerStats::end_dry() {
+  dry = false;
+  if (!dry_counted) return;
+  const millis_t ms = millis() - dry_start;
+  if (dry_sync)
+    ++sync_stops;
+  else if (ms >= LONG_STOP_MS)
+    ++long_stops;
+  else {
+    ++starves;
+    ++starves_in[dry_phase];
+    if (dry_cmdq_empty) ++starves_cmdq_empty;
+    starve_ms += ms;
+    NOLESS(max_starve_ms, uint16_t(ms));
+  }
+}
+
+PlannerStats::MaxTimer::MaxTimer(uint16_t &s) : slot(s), start(millis()) {}
+PlannerStats::MaxTimer::~MaxTimer() {
+  if (!job_running()) return;
+  const millis_t ms = millis() - start;
+  NOLESS(slot, uint16_t(_MIN(ms, 0xFFFFUL)));
+}
+
+void PlannerStats::report() {
+  // Copy the ISR counters in one go
+  const bool was_enabled = stepper.suspend();
+  const uint16_t s = starves, sy = sync_stops, ls = long_stops, sq = starves_cmdq_empty, smax = max_starve_ms;
+  const uint32_t sms = starve_ms;
+  uint16_t sin[PSP_COUNT];
+  for (uint8_t i = 0; i < PSP_COUNT; ++i) sin[i] = starves_in[i];
+  if (was_enabled) stepper.wake_up();
+
+  SERIAL_ECHOLNPGM("Planner stats: blocks ", blocks, " low ", low_blocks, " slowed ", slowed_blocks);
+  SERIAL_ECHOLNPGM("  starves ", s, " (", sms, " ms total, max ", smax, " ms)"
+                   " during lcd ", sin[PSP_LCD], " heat ", sin[PSP_HEAT], " read ", sin[PSP_READ],
+                   " gcode ", sin[PSP_GCODE], " other ", sin[PSP_OTHER], "; cmd queue empty ", sq);
+  SERIAL_ECHOLNPGM("  sync stops ", sy, " long stops ", ls, "; max ms idle ", max_idle_ms, " lcd ", max_lcd_ms);
+}
+
+void PlannerStats::job_done() {
+  report();
+  #if HAS_STATUS_MESSAGE
+    char msg[32];
+    sprintf_P(msg, PSTR("Stv%u L%u G%u Slw%lu Lcd%u"),
+      starves, starves_in[PSP_LCD], starves_in[PSP_GCODE], (unsigned long)slowed_blocks, max_lcd_ms);
+    ui.set_status(msg, true);
+  #endif
+}
+
+#endif // PLANNER_STATS

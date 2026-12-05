@@ -5049,6 +5049,15 @@
 // Enable Tests that will run at startup and produce a report
 //#define MARLIN_TEST_BUILD
 
+/**
+ * Planner Stats
+ * Count motion-queue underruns during each print and what the main loop was doing
+ * when they happened (LCD redraw, SD read, G-code/planning, heaters). A short stop
+ * mid-print can leave a blob, so this shows whether the 8-bit CPU keeps up.
+ * Reported at the end of each print (serial + LCD status line) and with M9000.
+ */
+#define PLANNER_STATS
+
 // Enable Marlin dev mode which adds some special commands
 //#define MARLIN_DEV_MODE
 
