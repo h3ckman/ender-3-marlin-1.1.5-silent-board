@@ -48,7 +48,7 @@ All numbers are measured builds unless marked *estimate*. My estimates for new c
 
 **Phase 4 measured so far: −4,284 bytes.** The engine is ~1,350 bytes and a row is 16; a converted menu loses ~60–70% of its code. Left to convert: Advanced Settings (1,102; has a confirm item and a busy-only row), Configuration (856), Motion and Move (852), Main (1,598; many runtime conditions). Expect ~2–2.5 KB more, so **~6.5 KB for the whole phase**.
 
-**Checked in the simulator (2026-12-05):** step 4.1, you clicked through and it works. `firmware/` and the ISP image hold that build, `ae48feb` (126,898 bytes). **Step 4.2 isn't checked yet.**
+**Checked in the simulator (2026-12-05):** steps 4.1 and 4.2; you clicked through both and they work. `firmware/` and the ISP image hold build `59f002a` (124,342 bytes).
 
 Phase 2 cost **3,944 bytes against ~2,450 estimated** (1.6×). Not done from phase 2: levelling progress ("Corner 2/4"), for lack of flash. It waits for phase 4.
 
