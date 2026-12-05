@@ -1821,8 +1821,8 @@
 
 // LCD Print Progress options. Multiple times may be displayed in turn.
 #if HAS_DISPLAY && ANY(HAS_MEDIA, SET_PROGRESS_MANUALLY)
-  #define SHOW_PROGRESS_PERCENT           // Show print progress percentage (doesn't affect progress bar)
-  #define SHOW_ELAPSED_TIME               // Display elapsed printing time (prefix 'E')
+  //#define SHOW_PROGRESS_PERCENT         // Off: the Ender status screen shows progress itself
+  //#define SHOW_ELAPSED_TIME             // Off: the Ender status screen shows elapsed time itself
   //#define SHOW_REMAINING_TIME           // Display estimated time to completion (prefix 'R')
   #if ENABLED(SET_INTERACTION_TIME)
     #define SHOW_INTERACTION_TIME         // Display time until next user interaction ('C' = filament change)
@@ -5068,3 +5068,12 @@
 
 // Shrink the build for smaller boards by sacrificing some serial feedback
 //#define MARLIN_SMALL_BUILD
+
+/**
+ * Desktop simulator only (docs/ui/SIMULATOR.md): build with
+ *   PLATFORMIO_BUILD_FLAGS="-DMOTHERBOARD=BOARD_SIMULATED -D_Alignof=alignof" pio run -e simulator_macos_release
+ * These lines never apply to the printer firmware.
+ */
+#if defined(BOARD_SIMULATED) && MOTHERBOARD == BOARD_SIMULATED
+  #undef SPEAKER        // The simulator has no tone()
+#endif
