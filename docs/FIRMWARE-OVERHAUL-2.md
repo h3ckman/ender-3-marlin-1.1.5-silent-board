@@ -49,7 +49,7 @@ All numbers are measured builds unless marked *estimate*. My estimates for new c
 
 **Phase 4 result: −6,576 bytes** (12 menus converted). The engine is ~1,400 bytes and a row is 16; a converted menu lost ~60–70% of its code. **Main stays upstream code:** its SD/USB items are mostly runtime logic, and tables would save ~400 bytes on the most-used screen at the most risk. The SD file browser and the confirm screen also stay, as planned.
 
-**Checked in the simulator (2026-12-05):** steps 4.1 and 4.2; you clicked through both and they work. `firmware/` and the ISP image hold build `59f002a` (124,342 bytes). **Step 4.3 isn't checked yet.**
+**Checked in the simulator (2026-12-05):** steps 4.1, 4.2 and 4.3; you clicked through all three and they work. `firmware/` and the ISP image hold build `1f3010f` (122,050 bytes). **Paused here at your request** before phase 3 (pack on), phase 5, or levelling progress.
 
 Phase 2 cost **3,944 bytes against ~2,450 estimated** (1.6×). Not done from phase 2: levelling progress ("Corner 2/4"), for lack of flash. It waits for phase 4.
 
