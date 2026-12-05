@@ -32,7 +32,7 @@ char JobInfo::layer_h[6];
 static int16_t min_x, min_y;
 JobInfo::Result JobInfo::result; // = NONE
 bool JobInfo::show_done;
-millis_t JobInfo::msg_ms;
+millis_t JobInfo::msg_ms, JobInfo::host_ms;
 
 // Keep the part of the file name that matters: drop Cura's "CE3PRO_" prefix and the extension
 void JobInfo::clean_name(char * const dst, const char * const fname, const size_t size) {

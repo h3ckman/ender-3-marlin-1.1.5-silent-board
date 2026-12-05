@@ -471,6 +471,7 @@ void GCodeQueue::get_serial_commands() {
       hadData = true;
 
       const int c = read_serial(p);
+      TERN_(ENDER_STATUS_SCREEN, if (c >= 0) JobInfo::host_ms = millis()); // For About: is a host talking?
       if (c < 0) {
         // This should never happen, let's log it
         PORT_REDIRECT(SERIAL_PORTMASK(p));     // Reply to the serial port that sent the command

@@ -316,6 +316,71 @@ static void button(const uint8_t x, const char *label, const bool selected) {
 }
 
 /**
+ * About printer: one scrolling page (knob scrolls, click goes back). Lines are composed only
+ * when visible, so there's no table in RAM and no menu machinery.
+ */
+#ifndef GIT_REV
+  #define GIT_REV "?"
+#endif
+extern uint8_t ender_reset_cause;
+
+#define ABOUT_LINES 12
+#define ABOUT_ROWS  6
+
+static void about_line(const uint8_t i, char *b) {
+  const uint8_t n = 22;
+  switch (i) {
+    case 0: strcpy_P(b, PSTR("Marlin " SHORT_BUILD_VERSION " h3ckman")); break;
+    case 1: strcpy_P(b, PSTR(GIT_REV "  " __DATE__)); break;
+    case 2: strcpy_P(b, PSTR("V1.1.5 1284P Optiboot")); break;
+    case 3: strcpy_P(b, PSTR("TMC2208x4 " STRINGIFY(BAUDRATE) " baud")); break;
+    case 4: { const uint16_t e = LROUND(planner.settings.axis_steps_per_mm[E_AXIS] * 100);
+              snprintf_P(b, n, PSTR("E %u.%02u steps/mm"), e / 100, e % 100); } break;
+    #if HAS_LIN_ADVANCE_K
+      case 5: { const uint16_t k = LROUND(planner.get_advance_k() * 100);
+                snprintf_P(b, n, PSTR("Lin. Adv. K %u.%02u"), k / 100, k % 100); } break;
+    #endif
+    case 6: { char t[8]; fmt_hm(t, millis() / 1000);
+              snprintf_P(b, n, PSTR("Up %s by %S"), t, (ender_reset_cause & RST_WATCHDOG) ? PSTR("watchdog")
+                : (ender_reset_cause & RST_BROWN_OUT) ? PSTR("brown-out") : (ender_reset_cause & RST_EXTERNAL) ? PSTR("reset") : PSTR("power")); } break;
+    case 7: snprintf_P(b, n, PSTR("RAM free %u B"), hal.freeMemory()); break;
+    case 8: snprintf_P(b, n, PSTR("USB host %S"), !JobInfo::host_ms ? PSTR("none")
+              : ELAPSED(millis(), JobInfo::host_ms + 5000) ? PSTR("idle") : PSTR("active")); break;
+    case 9: snprintf_P(b, n, PSTR("Last %s"), JobInfo::result ? JobInfo::name : "-"); break;
+    case 10: if (JobInfo::result) { const uint32_t d = JobInfo::last_duration;
+               snprintf_P(b, n, PSTR(" %S %u:%02u:%02u"), JobInfo::result == JobInfo::DONE ? PSTR("OK") : PSTR("STOPPED"),
+                          uint16_t(d / 3600), uint16_t((d / 60) % 60), uint16_t(d % 60)); } break;
+    #if ENABLED(PLANNER_STATS)
+      case 11: if (JobInfo::result) snprintf_P(b, n, PSTR(" stalls %u cpu %u/s"), PlannerStats::starves, PlannerStats::moves_per_sec()); break;
+    #endif
+  }
+}
+
+void ender_about_screen() {
+  static uint8_t top;
+  if (ui.encoderPosition) {
+    const int16_t d = int16_t(ui.encoderPosition) / int16_t(ENCODER_STEPS_PER_MENU_ITEM);
+    if (d) {
+      top = constrain(int16_t(top) + d, 0, ABOUT_LINES - ABOUT_ROWS);
+      ui.encoderPosition = 0;
+      ui.refresh();
+    }
+  }
+  if (ui.use_click()) { top = 0; ui.goto_previous_screen(); return; }
+  if (!ui.should_draw()) return;
+  ui.set_font(FONT_MENU);
+  char hr[8]; sprintf_P(hr, PSTR("%u/%u"), top + 1, ABOUT_LINES - ABOUT_ROWS + 1);
+  header("ABOUT PRINTER", hr);
+  for (uint8_t r = 0; r < ABOUT_ROWS; ++r) {
+    const uint8_t base = 18 + r * 9;
+    if (!row_on_page(base)) continue;
+    char b[22]; b[0] = '\0';
+    about_line(top + r, b);
+    text(2, base, b);
+  }
+}
+
+/**
  * "Print?" confirmation with what Cura wrote in the file's header (JobInfo, filled by
  * CardReader::scanFileEntryComments). The real time is Cura's estimate scaled by how the
  * last finished print compared with its own estimate.

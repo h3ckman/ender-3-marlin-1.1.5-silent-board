@@ -399,6 +399,10 @@ bool Marlin::printingIsPaused() {
   return paused_for_filament_change || print_job_timer.isPaused() || card.isPaused();
 }
 
+#if ENABLED(ENDER_STATUS_SCREEN)
+  uint8_t ender_reset_cause; // What started the board this time (RST_* bits), for About
+#endif
+
 void Marlin::startOrResumeJob() {
   // Reset per-job state only for a new job. A running timer means the job is
   // already underway (e.g., M24 after M125 or MarlinUI::resume_print resumed it).
@@ -1275,6 +1279,7 @@ void setup() {
   // Check startup - does nothing if bootloader sets MCUSR to 0
   const byte mcu = hal.get_reset_source();
   hal.clear_reset_source();
+  TERN_(ENDER_STATUS_SCREEN, ender_reset_cause = mcu);
 
   #if ENABLED(MARLIN_DEV_MODE)
     auto log_current_ms = [&](PGM_P const msg) {

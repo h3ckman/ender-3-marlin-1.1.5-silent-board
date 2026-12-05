@@ -34,7 +34,7 @@
  * Verbose version identifier which should contain a reference to the location
  * from where the binary was downloaded or the source code was compiled.
  */
-//#define DETAILED_BUILD_VERSION SHORT_BUILD_VERSION
+#define DETAILED_BUILD_VERSION SHORT_BUILD_VERSION " h3ckman/ender3pro-v115 " GIT_REV
 
 /**
  * The STRING_DISTRIBUTION_DATE represents when the binary file was built,
@@ -61,7 +61,7 @@
  * has a distinct GitHub fork— the Source Code URL should just be the main
  * Marlin repository.
  */
-//#define SOURCE_CODE_URL "github.com/MarlinFirmware/Marlin"
+#define SOURCE_CODE_URL "github.com/h3ckman/ender-3-marlin-1.1.5-silent-board"
 
 /**
  * Default generic printer UUID.

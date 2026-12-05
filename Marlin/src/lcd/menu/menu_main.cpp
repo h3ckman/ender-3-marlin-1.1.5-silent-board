@@ -96,6 +96,9 @@ void menu_configuration();
 #if ENABLED(LCD_INFO_MENU)
   void menu_info();
 #endif
+#if ENABLED(ENDER_STATUS_SCREEN)
+  void ender_about_screen();
+#endif
 
 #if ENABLED(LED_CONTROL_MENU)
   void menu_led();
@@ -559,6 +562,9 @@ void menu_main() {
   #if ENABLED(LCD_INFO_MENU)
 
     SUBMENU(MSG_INFO_MENU, menu_info);
+  #endif
+  #if ENABLED(ENDER_STATUS_SCREEN)
+    SUBMENU_F(F("About printer"), ender_about_screen);
 
   #elif HAS_GAMES
 
