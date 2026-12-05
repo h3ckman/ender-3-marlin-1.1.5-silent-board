@@ -40,6 +40,7 @@ Type commands into the simulator's serial window.
 | Alerts | `M220 S150` during a print | Inverted line with the warning icon |
 | Done | Let the print finish | Name, layers, filament, cooling bar, "safe in ~N min" |
 | Table menus, step 1 | Configuration → Advanced Settings → Max Speed, Acceleration, Steps/mm | Same items and values as before; click one, turn, click: the value changes and stays |
+| Table menus, step 3 | Configuration; Configuration → Advanced Settings; Motion; Motion → Move Axis | Same items as before. Maintenance, Load Settings and Restore Defaults disappear while printing (`M75`), Steps/mm too; Initialize EEPROM asks first; Auto Home and Disable Steppers work; Move X/Y/Z/Extruder open their distance menus |
 | Table menus, step 2 | Main → Temperature; Main → Tune (during a print); Configuration → Preheat PLA Conf; Advanced Settings → Temperature, Filament | Nozzle/bed/fan edits take effect (status screen follows); Cooldown appears only while heating; Preheat PLA opens its submenu and heats; preset edits stick after Store Settings; Filament: diameter appears only with "E in mm^3" on; Autotune rows start M303 |
 | Halt | `M112` | HALTED screen with the warning icon, "M112 Shutdown" and "Power-cycle to restart."; the simulator has no speaker, so no alarm |
 

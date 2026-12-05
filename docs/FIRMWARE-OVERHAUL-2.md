@@ -44,11 +44,12 @@ All numbers are measured builds unless marked *estimate*. My estimates for new c
 | 2b. Halt screen + alarm | `065e13b` | 128,630 | **394** | 6,946 | +866 (*est.* ~500), after trimming 416 bytes from 2a/2b |
 | 3. Host pack switch (off) | `ENDER_HOST_PACK` | 128,630 | 394 | 6,946 | Switched on: +1,494, doesn't fit even with the fuse |
 | 4.1 Menu engine + Max speed, Acceleration, Steps/mm | `5217cac` | 126,902 | 2,122 | 6,930 | −1,732, engine included. The three menus were 2,866 bytes of code. |
-| 4.2 Tune, Temperature, preset settings, Adv. Temperature, Filament | `e33ac16` | 124,346 | **4,678** | 6,930 | −2,552. New row types, hidden rows, copy-then-apply rows. |
+| 4.2 Tune, Temperature, preset settings, Adv. Temperature, Filament | `e33ac16` | 124,346 | 4,678 | 6,930 | −2,552. New row types, hidden rows, copy-then-apply rows. |
+| 4.3 Advanced Settings, Configuration, Motion, Move | `48168e59ee` | 122,054 | **6,970** | 6,930 | −2,288. G-code rows; confirm items as submenu rows. |
 
-**Phase 4 measured so far: −4,284 bytes.** The engine is ~1,350 bytes and a row is 16; a converted menu loses ~60–70% of its code. Left to convert: Advanced Settings (1,102; has a confirm item and a busy-only row), Configuration (856), Motion and Move (852), Main (1,598; many runtime conditions). Expect ~2–2.5 KB more, so **~6.5 KB for the whole phase**.
+**Phase 4 result: −6,576 bytes** (12 menus converted). The engine is ~1,400 bytes and a row is 16; a converted menu lost ~60–70% of its code. **Main stays upstream code:** its SD/USB items are mostly runtime logic, and tables would save ~400 bytes on the most-used screen at the most risk. The SD file browser and the confirm screen also stay, as planned.
 
-**Checked in the simulator (2026-12-05):** steps 4.1 and 4.2; you clicked through both and they work. `firmware/` and the ISP image hold build `59f002a` (124,342 bytes).
+**Checked in the simulator (2026-12-05):** steps 4.1 and 4.2; you clicked through both and they work. `firmware/` and the ISP image hold build `59f002a` (124,342 bytes). **Step 4.3 isn't checked yet.**
 
 Phase 2 cost **3,944 bytes against ~2,450 estimated** (1.6×). Not done from phase 2: levelling progress ("Corner 2/4"), for lack of flash. It waits for phase 4.
 
@@ -138,9 +139,8 @@ Also needed for a host:
 |---|---|
 | After phases 1 and 2 (**measured**) | **394** |
 | Phase 0 fuse (optional) | 1,418 |
-| Phase 4 steps 1–2 (**measured**) | **4,678** |
-| Phase 4, the rest (*est.* +2,200) | ~6,900 |
-| Phase 3: OctoPrint pack on (1,494, measured) | ~5,400 |
+| Phase 4 done (**measured**) | **6,970** |
+| Phase 3: OctoPrint pack on (1,494, measured) | ~5,476 |
 | Levelling progress (*est.* ~400) | ~5,000 |
 | Optional: cancel objects (1,336) | ~3,700 |
 | Phase 5: pause / filament change (5,792) | **doesn't fit** with the pack on |

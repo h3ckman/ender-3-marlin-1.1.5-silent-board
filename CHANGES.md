@@ -156,6 +156,7 @@ Marlin's menu macros generate a block of code for every menu line. A converted m
 
 - **Converted (`5217cac`):** Max Speed, Acceleration, Steps/mm. −1,732 bytes, engine included.
 - **Converted (`e33ac16`):** Tune, Temperature, Preheat PLA settings, Advanced Settings → Temperature and → Filament. −2,552 bytes. Rows can be hidden per call (Cooldown only while heating) and can edit a copy that a setter applies (nozzle target, fan), as upstream does.
+- **Converted (`48168e59ee`):** Advanced Settings, Configuration, Motion, Move. −2,288 bytes. Phase 4 total −6,576. Main, the SD file browser and the confirm screen stay upstream code.
 - **Difference from upstream:** print, retract and travel acceleration can be set up to 99,000 instead of being capped at the largest axis maximum. The planner still limits each axis.
 - An `#error` stops the build on configs the tables don't cover (more axes or extruders, edit limits).
 
