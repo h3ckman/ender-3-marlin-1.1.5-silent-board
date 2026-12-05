@@ -9,10 +9,13 @@ What it prints (about 12 minutes):
 - A row of chevrons ("<" shapes) on top of the base, 4 layers tall, one per K
   value, K increasing from left to right. Each chevron is printed fast along
   the arms and has to slow down hard at the tip, which is where pressure shows.
-- Raised numbers above every 0.1 of K: 0  .1  .2 ... .9  1  (the number sits
-  above the open end of its chevron's top arm; follow the arm down to its tip).
+- Raised numbers above every 0.1 of K, showing K x 10: 0 1 2 ... 9 10, so "3"
+  is K = 0.3. Each number sits above the open end of its chevron's top arm;
+  follow that arm down to its tip. Unlabelled chevrons are the 0.05 steps.
+- The LCD shows the layer and the K of the chevron being printed.
 
-How to read it: peel it off and look at the tips side-on under a single light.
+How to read it: look straight down at the tips (the left points), with one
+light from the side. A phone photo from above, close up, works well.
 - K too low: the tip bulges (a blob at the corner), and the arm just after the
   tip is a bit thin.
 - K too high: the tip is rounded, pinched or has a gap; the arms look starved
@@ -32,11 +35,11 @@ LAYER = 0.2
 BASE_W = 0.48                 # base plate line width
 LINE_W = 0.45                 # chevron / label line width
 TEST_LAYERS = 4               # chevron layers on top of the base
-LABEL_LAYERS = 2              # number layers on top of the base
+LABEL_LAYERS = TEST_LAYERS    # number layers on top of the base
 ARM = 12.0                    # chevron arm: 12 mm across, 12 mm up/down (45 degrees)
 LINES_PER_CHEVRON = 3
 PITCH = 4.0                   # chevron to chevron, mm
-DIGIT_W, DIGIT_H = 2.4, 4.0
+DIGIT_W, DIGIT_H = 3.0, 5.0
 MARGIN = 3.0
 BED_X, BED_Y = 220.0, 220.0
 
@@ -49,12 +52,8 @@ _DIGITS = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5
 
 
 def label_for(k):
-    """0 -> '0', 0.3 -> '.3', 1.0 -> '1', 1.5 -> '1.5'"""
-    tenths = int(round(k * 10))
-    whole, frac = divmod(tenths, 10)
-    if frac == 0:
-        return str(whole)
-    return (str(whole) if whole else "") + "." + str(frac)
+    """K x 10, which is always a whole number on a label: 0.3 -> '3', 1.0 -> '10'"""
+    return str(int(round(k * 10)))
 
 
 def label_strokes(text, x, y):
@@ -132,21 +131,30 @@ def main():
     w = out.append
     pos = [0.0, 0.0]
     z = [0.0]
+    retracted = [False]
     f_ret = a.retract_speed * 60
     f_travel = 150 * 60
 
     def e_per_mm(width):
         return LAYER * width / FIL_AREA * a.flow
 
-    def travel(x, y, retract=True):
-        far = math.dist(pos, (x, y)) > 2.0
-        if far and retract:
+    def retract():
+        if not retracted[0]:
             w(f"G1 E-{a.retract} F{f_ret:.0f}")
+            retracted[0] = True
+
+    def travel(x, y, retract_if_far=True):
+        """Move to (x, y) and leave the nozzle primed, ready to print there."""
+        far = math.dist(pos, (x, y)) > 2.0
+        if far and retract_if_far:
+            retract()
+        if retracted[0]:
             w(f"G1 Z{z[0] + 0.4:.2f} F600")
         w(f"G0 X{x:.3f} Y{y:.3f} F{f_travel}")
-        if far and retract:
+        if retracted[0]:
             w(f"G1 Z{z[0]:.2f} F600")
             w(f"G1 E{a.retract} F{f_ret:.0f}")
+            retracted[0] = False
         pos[:] = [x, y]
 
     def extrude(x, y, speed, width):
@@ -180,7 +188,7 @@ def main():
     w("G1 X0.4 Y20 F1500 E15")
     pos[:] = [0.4, 20.0]
     z[0] = 0.3
-    w(f"G1 E-{a.retract} F{f_ret:.0f}")
+    retract()
     w("G1 Z1 F600")
 
     # --- Layer 1: base plate, outline then lines along X, K = 0
@@ -191,12 +199,13 @@ def main():
     pos[:] = [bx0, by0]
     set_z(LAYER)
     w(f"G1 E{a.retract} F{f_ret:.0f}")
+    retracted[0] = False
     for x, y in ((bx1, by0), (bx1, by1), (bx0, by1), (bx0, by0)):
         extrude(x, y, a.base_speed, BASE_W)
     step = BASE_W * 0.95
     y = by0 + step
     left = True
-    travel(bx0 + step, y, retract=False)
+    travel(bx0 + step, y, retract_if_far=False)
     while y < by1 - step / 2:
         xa, xb = (bx0 + step, bx1 - step) if left else (bx1 - step, bx0 + step)
         if math.dist(pos, (xa, y)) > 1e-6:
@@ -213,20 +222,23 @@ def main():
         label_paths += chain(label_strokes(t, cx - label_width(t) / 2, label_y + oy))
 
     for layer in range(TEST_LAYERS):
-        w(f"; --- layer {layer + 2}")
-        w(f"G1 E-{a.retract} F{f_ret:.0f}")
-        set_z(LAYER * (layer + 2))
-        w(f"G1 E{a.retract} F{f_ret:.0f}")
+        lnum = layer + 2
+        w(f"; --- layer {lnum}")
+        # Retract before anything that waits for moves to finish (M900 does), so the
+        # nozzle never sits still under pressure; prime again at the next print start.
+        retract()
+        set_z(LAYER * lnum)
         if layer < LABEL_LAYERS:
+            w(f"M117 L{lnum}/{TEST_LAYERS + 1} numbers")
             w("M900 K0")
             for path in label_paths:
-                travel(*path[0], retract=math.dist(pos, path[0]) > 4)
+                travel(*path[0], retract_if_far=math.dist(pos, path[0]) > 4)
                 for p in path[1:]:
                     extrude(*p, 15, LINE_W)
         for i, k in enumerate(ks):
             tx, ty = i * PITCH + ox, oy
-            if layer == 0:
-                w(f"M117 K={k:.2f}")
+            retract()
+            w(f"M117 L{lnum}/{TEST_LAYERS + 1} K={k:.2f}")
             w(f"M900 K{k:.3f}")
             for j in range(LINES_PER_CHEVRON):
                 dx = j * LINE_W
@@ -241,7 +253,7 @@ def main():
                 extrude(*tip, a.fast, LINE_W)
                 extrude(*a1, a.fast, LINE_W)
 
-    w(f"G1 E-{a.retract} F{f_ret:.0f}")
+    retract()
     w("M900 K0 ; back to K = 0 until you set your value")
     w("M107")
     w("M104 S0")
