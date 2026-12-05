@@ -111,6 +111,8 @@ void menu_backlash();
   //
   // Advanced Settings > Filament
   //
+  #if DISABLED(ENDER_TABLE_MENUS)
+
   void menu_advanced_filament() {
     START_MENU();
     BACK_ITEM(MSG_ADVANCED_SETTINGS);
@@ -194,6 +196,8 @@ void menu_backlash();
 
     END_MENU();
   }
+
+  #endif // !ENDER_TABLE_MENUS
 
 #endif // HAS_ADV_FILAMENT_MENU
 
@@ -313,6 +317,8 @@ void menu_backlash();
   #else
     #define MPC_EDIT_DEFS(...)
   #endif
+
+  #if DISABLED(ENDER_TABLE_MENUS)
 
   void menu_advanced_temperature() {
     #if ENABLED(MPC_EDIT_MENU) && !HAS_MULTI_HOTEND
@@ -466,6 +472,8 @@ void menu_backlash();
     END_MENU();
   }
 
+  #endif // !ENDER_TABLE_MENUS
+
 #endif // SHOW_MENU_ADVANCED_TEMPERATURE
 
 #if ENABLED(ENDER_TABLE_MENUS)
@@ -516,8 +524,54 @@ void menu_backlash();
     void menu_advanced_steps_per_mm() { TABLE_MENU(steps_rows); }
   #endif
 
+  #if SHOW_MENU_ADVANCED_TEMPERATURE
+    // Advanced Settings > Temperature
+    #if ALL(AUTOTEMP, HAS_TEMP_HOTEND)
+      static void autotemp_min() { NOLESS(thermalManager.autotemp.cfg.max, thermalManager.autotemp.cfg.min); }
+      static void autotemp_max() { NOMORE(thermalManager.autotemp.cfg.min, thermalManager.autotemp.cfg.max); }
+    #endif
+    #if ENABLED(PID_AUTOTUNE_MENU)
+      #if ENABLED(PIDTEMP)
+        static void autotune_e0() { _lcd_autotune(H_E0); }
+      #endif
+      #if ENABLED(PIDTEMPBED)
+        static void autotune_bed() { _lcd_autotune(H_BED); }
+      #endif
+    #endif
+    static const MenuRow adv_temp_rows[] PROGMEM = {
+      MROW_BACK(MSG_ADVANCED_SETTINGS),
+      #if ALL(AUTOTEMP, HAS_TEMP_HOTEND)
+        MROW_EDIT(INT3, MSG_MIN, &thermalManager.autotemp.cfg.min, 0, thermalManager.hotend_max_target(0), autotemp_min),
+        MROW_EDIT(INT3, MSG_MAX, &thermalManager.autotemp.cfg.max, 0, thermalManager.hotend_max_target(0), autotemp_max),
+        MROW_EDIT(FLOAT42_52, MSG_FACTOR, &thermalManager.autotemp.cfg.factor, 0, 10, nullptr),
+      #endif
+      #if ENABLED(PID_AUTOTUNE_MENU)
+        #if ENABLED(PIDTEMP)
+          MROW_EDIT_N(INT3, 0, MSG_PID_AUTOTUNE_E, &autotune_temp[0], 150, thermalManager.hotend_max_target(0), autotune_e0),
+        #endif
+        #if ENABLED(PIDTEMPBED)
+          MROW_EDIT_N(INT3, H_BED, MSG_PID_AUTOTUNE_E, &autotune_temp_bed, PREHEAT_1_TEMP_BED, BED_MAX_TARGET, autotune_bed),
+        #endif
+      #endif
+    };
+    void menu_advanced_temperature() { TABLE_MENU(adv_temp_rows); }
+  #endif
+
+  #if HAS_ADV_FILAMENT_MENU
+    // Advanced Settings > Filament: diameter only while volumetric is on
+    static const MenuRow filament_rows[] PROGMEM = {
+      MROW_BACK(MSG_ADVANCED_SETTINGS),
+      MROW_BOOL(MSG_VOLUMETRIC_ENABLED, &parser.volumetric_enabled, planner.calculate_volumetric_multipliers),
+      MROW_EDIT(FLOAT43, MSG_FILAMENT_DIAM, &planner.filament_size[0], 1.5f, 3.25f, planner.calculate_volumetric_multipliers)
+    };
+    void menu_advanced_filament() { TABLE_MENU(filament_rows, parser.volumetric_enabled ? 0 : _BV(2)); }
+  #endif
+
   #if ANY(DISTINCT_E_FACTORS, XY_FREQUENCY_LIMIT, HAS_SPINDLE_ACCELERATION, LIMITED_MAX_FR_EDITING, LIMITED_MAX_ACCEL_EDITING) || NUM_AXES != 3
     #error "ENDER_TABLE_MENUS covers this printer's config only (3 axes, one extruder, no edit limits)."
+  #endif
+  #if HAS_MULTI_HOTEND || ANY(PID_EDIT_MENU, MPC_EDIT_MENU, MPC_AUTOTUNE_MENU, PIDTEMPCHAMBER, HAS_LIN_ADVANCE_K, NONLINEAR_EXTRUSION, VOLUMETRIC_EXTRUDER_LIMIT, CONFIGURE_FILAMENT_CHANGE, FILAMENT_SWITCH_AND_MOTION) || HAS_FILAMENT_RUNOUT_DISTANCE || (HAS_ADV_FILAMENT_MENU && !HAS_VOLUMETRIC_EXTRUSION)
+    #error "ENDER_TABLE_MENUS: Advanced Temperature / Filament tables don't cover these options."
   #endif
 
 #endif // ENDER_TABLE_MENUS

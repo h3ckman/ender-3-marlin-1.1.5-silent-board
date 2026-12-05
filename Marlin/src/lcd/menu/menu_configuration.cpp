@@ -497,6 +497,39 @@ void menu_advanced_settings();
 
 #if HAS_PREHEAT && DISABLED(SLIM_LCD_MENUS)
 
+  #if ENABLED(ENDER_TABLE_MENUS)
+
+    #include "menu_table.h"
+
+    // Same items and order as upstream's below; one preset (PREHEAT_COUNT 1)
+    static const char preset0_label[] PROGMEM = PREHEAT_1_LABEL;
+    #if HAS_FAN
+      static void preset0_fan() { ui.material_preset[0].fan_speed = editable.uint8; }
+    #endif
+    static const MenuRow preset0_rows[] PROGMEM = {
+      MROW_STATIC(preset0_label),
+      MROW_BACK(MSG_CONFIGURATION),
+      #if HAS_FAN
+        MROW_COPY_N(PERCENT, 0, MSG_FAN_SPEED, &ui.material_preset[0].fan_speed, 0, 255, preset0_fan),   // uint16_t; low byte
+      #endif
+      #if HAS_TEMP_HOTEND
+        MROW_EDIT(INT3, MSG_NOZZLE, &ui.material_preset[0].hotend_temp, HEATER_0_MINTEMP, thermalManager.hotend_max_target(0), nullptr),
+      #endif
+      #if HAS_HEATED_BED
+        MROW_EDIT(INT3, MSG_BED, &ui.material_preset[0].bed_temp, BED_MINTEMP, BED_MAX_TARGET, nullptr),
+      #endif
+      #if ENABLED(EEPROM_SETTINGS)
+        MROW_ACTION(MSG_STORE_EEPROM, ui.store_settings),
+      #endif
+    };
+    void _menu_configuration_preheat_settings() { TABLE_MENU(preset0_rows); }
+
+    #if PREHEAT_COUNT > 1 || HAS_MULTI_HOTEND || HAS_HEATED_CHAMBER
+      #error "ENDER_TABLE_MENUS: the preset table covers one preset and one hotend."
+    #endif
+
+  #else // !ENDER_TABLE_MENUS
+
   void _menu_configuration_preheat_settings() {
     #define _MIN_ITEM(N) HEATER_##N##_MINTEMP,
     #define _MAX_ITEM(N) thermalManager.hotend_max_target(0),
@@ -524,6 +557,8 @@ void menu_advanced_settings();
     #endif
     END_MENU();
   }
+
+  #endif // !ENDER_TABLE_MENUS
 
 #endif // HAS_PREHEAT && !SLIM_LCD_MENUS
 

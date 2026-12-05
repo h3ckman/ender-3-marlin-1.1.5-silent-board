@@ -104,6 +104,42 @@
 
 #endif // BABYSTEPPING
 
+#if ENABLED(ENDER_TABLE_MENUS)
+
+#include "menu_table.h"
+
+// Same items, order and callbacks as upstream's menu_tune() below
+static void tune_nozzle() { thermalManager.setTargetHotend(editable.celsius, 0); }
+static void tune_flow()   { planner.refresh_e_factor(0); }
+
+static const MenuRow tune_rows[] PROGMEM = {
+  MROW_BACK(MSG_MAIN_MENU),
+  MROW_EDIT(INT3, MSG_SPEED, &motion.feedrate_percentage, SPEED_EDIT_MIN, SPEED_EDIT_MAX, nullptr),
+  #if HAS_HOTEND
+    MROW_COPY_N(INT3, -1, MSG_NOZZLE, &thermalManager.temp_hotend[0].target, 0, thermalManager.hotend_max_target(0), tune_nozzle),
+  #endif
+  #if HAS_HEATED_BED
+    MROW_EDIT(INT3, MSG_BED, &thermalManager.temp_bed.target, 0, BED_MAX_TARGET, thermalManager.start_watching_bed),
+  #endif
+  #if HAS_FAN
+    MROW_COPY_N(PERCENT, 0, MSG_FAN_SPEED, &fans[0].speed, 0, 255, on_fan_update),
+  #endif
+  #if HAS_EXTRUDERS
+    MROW_EDIT(INT3, MSG_FLOW, &planner.flow_percentage[0], FLOW_EDIT_MIN, FLOW_EDIT_MAX, tune_flow),
+  #endif
+  #if ENABLED(BABYSTEPPING)
+    MROW_SUBMENU_N(Z_AXIS, MSG_BABYSTEP_N, lcd_babystep_z),
+  #endif
+};
+
+void menu_tune() { TABLE_MENU(tune_rows); }
+
+#if HAS_MULTI_HOTEND || HAS_MULTI_EXTRUDER || MR_EXTRA_FANS || ANY(EXTRA_FAN_SPEED, SINGLENOZZLE_STANDBY_TEMP, SINGLENOZZLE_STANDBY_FAN, HAS_HEATED_CHAMBER, HAS_COOLER, FT_MOTION_MENU, HAS_LIN_ADVANCE_K, NONLINEAR_EXTRUSION, BABYSTEP_XY, BABYSTEP_ZPROBE_OFFSET) || ALL(MESH_BED_LEVELING, LCD_BED_LEVELING)
+  #error "ENDER_TABLE_MENUS: the Tune table doesn't cover these options."
+#endif
+
+#else // !ENDER_TABLE_MENUS
+
 void menu_tune() {
   START_MENU();
   BACK_ITEM(MSG_MAIN_MENU);
@@ -266,5 +302,7 @@ void menu_tune() {
 
   END_MENU();
 }
+
+#endif // !ENDER_TABLE_MENUS
 
 #endif // HAS_MARLINUI_MENU

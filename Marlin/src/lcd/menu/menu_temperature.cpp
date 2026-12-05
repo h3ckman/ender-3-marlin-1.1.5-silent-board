@@ -130,6 +130,44 @@
 
 #endif // HAS_TEMP_HOTEND || HAS_HEATED_BED
 
+#if ENABLED(ENDER_TABLE_MENUS)
+
+#include "menu_table.h"
+
+// Same items, order and callbacks as upstream's menu_temperature() below
+static void temp_nozzle() { thermalManager.setTargetHotend(editable.celsius, 0); }
+#if HAS_PREHEAT
+  static void preheat_m0() { editable.int8 = 0; menu_preheat_m(); }   // Upstream sets editable.int8 = m before the item
+#endif
+
+static const MenuRow temperature_rows[] PROGMEM = {
+  MROW_BACK(MSG_MAIN_MENU),
+  #if HAS_HOTEND
+    MROW_COPY_N(INT3, -1, MSG_NOZZLE, &thermalManager.temp_hotend[0].target, 0, thermalManager.hotend_max_target(0), temp_nozzle),
+  #endif
+  #if HAS_HEATED_BED
+    MROW_EDIT(INT3, MSG_BED, &thermalManager.temp_bed.target, 0, BED_MAX_TARGET, thermalManager.start_watching_bed),
+  #endif
+  #if HAS_FAN
+    MROW_COPY_N(PERCENT, 0, MSG_FAN_SPEED, &fans[0].speed, 0, 255, on_fan_update),
+  #endif
+  #if HAS_PREHEAT
+    MROW_SUBMENU_N(MR_IDX_PRESET, MSG_PREHEAT_M, preheat_m0),
+  #endif
+  MROW_ACTION(MSG_COOLDOWN, lcd_cooldown)       // Last row: hidden unless something is heating
+};
+
+void menu_temperature() {
+  const bool has_heat = thermalManager.degTargetHotend(0) || TERN0(HAS_HEATED_BED, thermalManager.degTargetBed());
+  TABLE_MENU(temperature_rows, has_heat ? 0 : _BV(COUNT(temperature_rows) - 1));
+}
+
+#if HAS_MULTI_HOTEND || MR_EXTRA_FANS || PREHEAT_COUNT > 1 || !HAS_TEMP_HOTEND || !HAS_HEATED_BED || ANY(EXTRA_FAN_SPEED, SINGLENOZZLE_STANDBY_TEMP, SINGLENOZZLE_STANDBY_FAN, HAS_HEATED_CHAMBER, HAS_COOLER, FLOWMETER_SAFETY)
+  #error "ENDER_TABLE_MENUS: the Temperature table doesn't cover these options."
+#endif
+
+#else // !ENDER_TABLE_MENUS
+
 void menu_temperature() {
   #if HAS_TEMP_HOTEND || HAS_HEATED_BED
     bool has_heat = false;
@@ -267,6 +305,8 @@ void menu_temperature() {
 
   END_MENU();
 }
+
+#endif // !ENDER_TABLE_MENUS
 
 #if ENABLED(PREHEAT_SHORTCUT_MENU_ITEM)
 
