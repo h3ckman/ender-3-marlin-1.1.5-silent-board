@@ -42,6 +42,7 @@
 #include "../../module/temperature.h"
 #include "../../module/printcounter.h"
 #include "../../feature/job_info.h"
+#include "../../libs/buzzer.h"
 #if ENABLED(PLANNER_STATS)
   #include "../../feature/planner_stats.h"
 #endif
@@ -154,6 +155,14 @@ void MarlinUI::draw_status_screen() {
           : (heating && (!job || !JobInfo::layer)) ? S_HEATING
           : job ? S_PRINTING : S_IDLE;
 
+    // Chimes: preheat finished (bip-bip), print finished (rising three notes)
+    static uint8_t prev_state = S_IDLE;
+    if (state != prev_state) {
+      if (prev_state == S_HEATING && !job && (tht || tbt)) completion_feedback(true);  // Preheat from the menu, not print start
+      if (state == S_DONE && JobInfo::result == JobInfo::DONE) { BUZZ(120, 523); BUZZ(120, 659); BUZZ(300, 784); }
+      prev_state = state;
+    }
+
     show_alert = false;
     hdr_r[0] = r1[0] = r2[0] = foot[0] = '\0';
     ph = pct_to(th, tht); pb = pct_to(tb, tbt);
@@ -231,6 +240,9 @@ void MarlinUI::draw_status_screen() {
         #endif
         show_alert = n > 0;
         if (fresh_msg) strlcpy(foot, status_message, sizeof(foot));
+        #if ENABLED(DOUBLECLICK_FOR_Z_BABYSTEPPING)
+          else if (JobInfo::layer == 1) strcpy_P(foot, PSTR("layer 1: 2x click = Z"));  // First-layer squish, live
+        #endif
         else {
           char e[8]; fmt_hm(e, print_job_timer.duration());
           if (left >= 0) { char t[8]; fmt_hm(t, print_job_timer.duration() + left); snprintf_P(foot, sizeof(foot), PSTR("took %s of ~%s"), e, t); }
