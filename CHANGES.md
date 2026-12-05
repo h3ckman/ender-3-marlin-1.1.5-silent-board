@@ -6,8 +6,9 @@ This repo is a fork of [MarlinFirmware/Marlin](https://github.com/MarlinFirmware
 |---|---|
 | `e21549b` | Unmodified `Creality/Ender-3 Pro/CrealityV1` example config from Configurations `2.1.3` |
 | `d563d2a` | Our config changes (tables below) |
-| `58b25a4` | Source fix: the SD menu now prints the file you confirmed (see below) |
-| next commit | Printer docs (README, FLASHING.md, this file), the built `firmware/` hex files, the 2020 `backup/` and `tools/` |
+| `58b25a4` | First SD menu fix attempt: saves the clicked file at click time. Based on a wrong diagnosis, and it didn't fix the bug. |
+| `e2f8950` | Printer docs (README, FLASHING.md, this file), the built `firmware/` hex files, the 2020 `backup/` and `tools/` |
+| `5b4f534` | The real SD menu fix: open the picked file by its directory entry, not its 8.3 name (see below) |
 
 To see the config changes as a diff:
 
@@ -59,13 +60,17 @@ The example already matches the remaining handoff values: max acceleration `{500
 
 ## Source changes
 
-### SD menu prints the file you confirmed (`Marlin/src/lcd/menu/menu_media.cpp`)
+### SD menu prints the file you picked (`Marlin/src/sd/cardreader.*`, `Marlin/src/lcd/menu/menu_media.cpp`)
 
-**Symptom (2026-12-04):** picking `CE3PRO_grotes-plaque-6.gcode` showed it on the "Start Print …?" screen. After confirming, the printer started `CE3PRO_Planetary Gear`, the next file in the list.
+**Symptom (2026-12-04):** picking `CE3PRO_grotes-plaque-6.gcode` showed it on the "Start Print …?" screen. After confirming, the printer started `CE3PRO_Planetary Gear`. Other files printed correctly.
 
-**Cause:** `card.filename` and `card.longFilename` hold the card's "currently selected" entry, and the file browser overwrites them every time it redraws a row. Upstream reads them twice after the click: once when the confirm screen draws, and again when Print is pressed (`openAndPrintFile(card.filename)`). Whatever the card points at by then is what gets printed. The same code is in upstream `bugfix-2.1.x` as of 2026-12-04.
+**Cause:** every file on a FAT card has a hidden short name (8 characters plus a 3-letter extension, like `CE3PRO~4.GCO`) as well as the long name you see. They're supposed to be unique. `M20` showed three different files on the card all named `CE3PRO~4.GCO`, written that way by the Mac. Upstream Marlin starts a menu print with `M23 <short name>`, which opens the **first** file with that name. Upstream `bugfix-2.1.x` has the same code as of 2026-12-04.
 
-**Fix:** when you click a file, save its short (8.3) name and its display name. Both the confirm prompt and `openAndPrintFile()` use that saved copy, so the file you confirm is always the file that prints. It costs 32 bytes of flash and 79 bytes of RAM.
+**First attempt (`58b25a4`), wrong:** I assumed the menu's "current file" changed between the click and Print. Saving the file at click time didn't help, because the print was still opened by short name.
+
+**Fix (`5b4f534`):** when you click a file, the menu also remembers its position in the folder (the directory entry). Print opens exactly that entry with the new `CardReader::openAndPrintFileEntry()`, then starts it with `M24`. It checks that the opened entry still has the expected short name, so if the card changed in between it fails instead of printing the wrong file. It costs 482 bytes of flash and 4 bytes of RAM.
+
+Printing by name over USB (`M23` from a host such as OctoPrint) is unchanged and would still hit the duplicate. Reformatting the card or re-copying the files usually gives them unique short names again.
 
 ## Decided against
 - **Mesh bed leveling.** You level manually with your own G-code.
@@ -81,9 +86,10 @@ The bootloader was confirmed on 2026-12-04 as **Optiboot at 115200** (FW 4.5, si
 
 | Build | Flash | RAM |
 |---|---|---|
-| **LA build, with the SD fix** (current `firmware/`) | **123,286 (94.8%)** | **5,115 (31.2%)** |
-| No-LA build, with the SD fix | 119,180 (91.6%) | 4,930 (30.1%) |
-| LA build before the SD fix (the first flash) | 123,254 | 5,036 |
+| **LA build, with the directory-entry SD fix** (current `firmware/`) | **123,768 (95.2%)** | **5,119 (31.2%)** |
+| No-LA build, with the directory-entry SD fix | 119,664 (92.0%) | 4,934 (30.1%) |
+| LA build with only the first SD attempt (flashed 2026-12-04 evening) | 123,286 | 5,115 |
+| LA build before any SD change (the first flash) | 123,254 | 5,036 |
 
 The only build warning is `REINIT_NOISY_LCD is probably not required`. It comes from the stock example and is harmless.
 
@@ -95,7 +101,7 @@ From the repo root:
 pio run -e melzi_optiboot_optimized
 ```
 
-The output goes to `.pio/build/melzi_optiboot_optimized/firmware.hex`. To build the no-LA variant, comment out `#define LIN_ADVANCE` in `Marlin/Configuration_adv.h`.
+The output goes to `.pio/build/melzi_optiboot_optimized/firmware.hex`. To build the no-LA variant, comment out `#define LIN_ADVANCE` in `Marlin/Configuration_adv.h` (it starts at column 0).
 
 **Changing the firmware:** commit on `ender3pro-v115` and push. Rebuild, copy the `.hex` into `firmware/` and update `firmware/SHA256SUMS`.
 

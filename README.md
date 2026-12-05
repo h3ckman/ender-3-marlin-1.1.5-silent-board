@@ -37,7 +37,7 @@ This repo is a fork of [MarlinFirmware/Marlin](https://github.com/MarlinFirmware
 - **`ARC_SUPPORT` off** to save flash; Cura doesn't emit arcs.
 - **Left off on purpose:** mesh leveling (I level manually), firmware retraction (Cura handles it, and my retraction-tower plugin needs it off), S-curve, and input shaping (too heavy for an 8-bit CPU).
 - **Thermal runaway protection** stays on for the hotend and bed.
-- **Source fix: the SD menu prints the file you confirmed.** In upstream Marlin, the file browser could print the next file in the list instead of the one confirmed on the "Start Print …?" screen. This build saves the clicked file at click time and uses it for both the prompt and the print.
+- **Source fix: the SD menu prints the file you picked.** Upstream Marlin opens the picked file by its hidden 8.3 short name. My card (written on a Mac) had three different files sharing one short name, so picking one printed another. This build opens the exact directory entry you picked instead.
 
 The full tables with reasons, and the commit list, are in **[CHANGES.md](CHANGES.md)**.
 
@@ -75,7 +75,7 @@ avrdude -v -p m1284p -c arduino -P /dev/cu.usbserial-120 -b 115200 -D -U flash:w
 
 After any flash to a different Marlin version, reset the EEPROM: choose **Reset** on the LCD prompt, or send `M502` then `M500`.
 
-**Build size:** the LA build uses 123,286 bytes of flash (94.8% of Optiboot's 130,048) and 5,115 of 16,384 bytes of RAM.
+**Build size:** the LA build uses 123,768 bytes of flash (95.2% of Optiboot's 130,048) and 5,119 of 16,384 bytes of RAM.
 
 ## Status
 
@@ -84,9 +84,10 @@ After any flash to a different Marlin version, reset the EEPROM: choose **Reset*
   - Flashed the LA build and verified it by reading it back; the bootloader is intact.
   - EEPROM reset, and `M503` matches the expected values.
   - Motor directions, homing, heating and the 100 mm E-steps check all passed.
-  - Found that the SD menu could print a different file than the one confirmed. Forked Marlin and fixed it (`firmware/` has the fixed build). **Not flashed yet.**
+  - Found that the SD menu could print a different file than the one confirmed. Forked Marlin. The first fix attempt was flashed and didn't help.
+  - `M20` showed the real cause: three files on the card share the short name `CE3PRO~4.GCO`. The fix that opens the picked directory entry is in `firmware/`. **Not flashed yet.**
 - **Still to do:**
-  - Flash the SD-fix build, then check that the confirmed file is the one that prints.
+  - Flash the directory-entry fix, then check that picking the grotes file prints the grotes file.
   - A normal print at K = 0 to confirm the extruder runs reliably.
   - Tune K with the [K-factor test pattern](https://marlinfw.org/tools/lin_advance/k-factor.html), then put `M900 K…` in Cura's start G-code and turn coasting off.
   - Optional: retune PID for the all-metal hotend with `M303 E0 S210 C8 U1`, then `M500`.
