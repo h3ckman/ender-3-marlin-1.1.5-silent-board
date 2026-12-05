@@ -188,3 +188,7 @@ sqlite*.db
 .zed/
 *mcp*.db
 github-app.yml
+
+# Ender 3 Pro build outputs and backups are tracked on purpose
+!firmware/*.hex
+!backup/*.hex

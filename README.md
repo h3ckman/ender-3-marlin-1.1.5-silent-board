@@ -1,217 +1,97 @@
-<p align="center"><img src="buildroot/share/pixmaps/logo/marlin-outrun-nf-500.png" height="250" alt="MarlinFirmware's logo" /></p>
+# Ender 3 Pro firmware (Marlin 2.1.3, V1.1.5 Silent board)
 
-<h1 align="center">Marlin 3D Printer Firmware</h1>
+This is my personal Marlin build for **one specific printer**. It isn't a general-purpose config. If you have a similar Ender 3 Pro, the [CrealityV1 example config](https://github.com/MarlinFirmware/Configurations/tree/2.1.3/config/examples/Creality/Ender-3%20Pro/CrealityV1) is the better starting point.
 
-<p align="center">
-    <a href="/LICENSE"><img alt="GPL-V3.0 License" src="https://img.shields.io/github/license/marlinfirmware/marlin.svg"></a>
-    <a href="//github.com/MarlinFirmware/Marlin/graphs/contributors"><img alt="Contributors" src="https://img.shields.io/github/contributors/marlinfirmware/marlin.svg"></a>
-    <a href="//github.com/MarlinFirmware/Marlin/releases"><img alt="Last Release Date" src="https://img.shields.io/github/release-date/MarlinFirmware/Marlin"></a>
-    <a href="//github.com/MarlinFirmware/Marlin/actions/workflows/ci-build-tests.yml"><img alt="CI Status" src="https://github.com/MarlinFirmware/Marlin/actions/workflows/ci-build-tests.yml/badge.svg"></a>
-    <a href="//github.com/sponsors/thinkyhead"><img alt="GitHub Sponsors" src="https://img.shields.io/github/sponsors/thinkyhead?color=db61a2"></a>
-    <br />
-    <a href="//bsky.app/profile/marlinfw.org"><img alt="Follow marlinfw.org on Bluesky" src="https://img.shields.io/badge/Follow%20@marlinfw.org-0085ff?logo=bluesky&logoColor=white"></a>
-    <a href="//fosstodon.org/@marlinfirmware"><img alt="Follow MarlinFirmware on Mastodon" src="https://img.shields.io/mastodon/follow/109450200866020466?domain=https%3A%2F%2Ffosstodon.org&logoColor=%2300B&style=social"></a>
-</p>
+## The printer
 
-### 🌍 Translations
+| Part | What's fitted |
+|---|---|
+| Printer | Creality Ender 3 Pro |
+| Mainboard | Creality **V1.1.5 Silent**: ATmega1284P, TMC2208 drivers soldered on and running standalone (always stealthChop, no UART) |
+| Bootloader | **Optiboot, 115200 baud** (confirmed: FW 4.5, signature `1E 97 05`) |
+| Display | Stock 12864 LCD with a knob |
+| Hotend | All-metal, 0.4 mm brass nozzle |
+| Extruder | Metal Bowden extruder, Capricorn tubing |
+| Bed | Glass-like smooth surface, **manual leveling, no probe** |
+| Cooling | Upgraded part fan |
 
-<table>
-<tr>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=an">Aragonés</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=bg">Български</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=ca">Català</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=cs">Čeština</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=da">Dansk</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=de">Deutsch</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=el">Ελληνικά</a></td>
-</tr>
-<tr>
-  <td><a href="//github.com/MarlinFirmware/Marlin">English</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=es">Español</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=eu">Euskara</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=fi">Suomi</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=fr">Français</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=gl">Galego</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=hr">Hrvatski</a></td>
-</tr>
-<tr>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=hu">Magyar</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=it">Italiano</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=ja">にほんご</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=ko">한국어</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=nl">Nederlands</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=pl">Polski</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=pt">Português</a></td>
-</tr>
-<tr>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=pt-BR">Português (Brasil)</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=ro">Română</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=ru">Русский</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=sk">Slovenčina</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=sv">Svenska</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=tr">Türkçe</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=uk">Українська</a></td>
-</tr>
-<tr>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=vi">Tiếng Việt</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=zh-CN">简体中文</a></td>
-  <td><a href="//translate.google.com/translate?u=github.com/MarlinFirmware/Marlin&sl=auto&tl=zh-TW">繁體中文</a></td>
-  <td></td>
-  <td></td>
-  <td></td>
-  <td></td>
-</tr>
-</table>
+## Why this exists
 
-Official documentation can be found at the [Marlin Home Page](//marlinfw.org/).
+I print small, detailed models (D&D minis) at 0.12 mm layers in Cura and want sharp detail without blobs or zits. The firmware I built in 2020 (Marlin bugfix-1.1.x) was holding that back:
 
-Please test this firmware and let us know if it misbehaves in any way. Volunteers are standing by!
+- **The extruder max feed rate was 25 mm/s**, which silently capped Cura's 40 mm/s retractions.
+- **No Linear Advance.** `M900` returned "Unknown command", so pressure control relied on coasting in Cura.
+- It was an old, unmaintained branch.
 
----
+This build moves to Marlin **2.1.3** (the latest stable release), keeps my calibrated values and adds Linear Advance.
 
-## Marlin 2.1 Bugfix Branch
+## What changed from upstream
 
-**Not for production use. Use with caution!**
+This repo is a fork of [MarlinFirmware/Marlin](https://github.com/MarlinFirmware/Marlin). Branch **`ender3pro-v115`** is the upstream `2.1.3` release tag, then the official `Creality/Ender-3 Pro/CrealityV1` example config, then my changes as separate commits. The main changes:
 
-Marlin 2.1 supports both 32-bit ARM and 8-bit AVR boards while adding support for up to 9 coordinated axes and to up to 8 extruders.
+- **Drivers set to `TMC2208_STANDALONE`** on all axes; the example assumes A4988. Motor directions are unchanged. Marlin's Ender-5 Pro example uses the same Silent board and differs from the A4988 Ender-5 only in driver type. I confirmed the directions on the printer as well.
+- **Linear Advance on, with K = 0 by default.** The old problem on this board was TMC2208s going to sleep under LA, so the extruder stopped mid-print (Marlin issue #16076). Marlin PR #24533 fixed it, and that fix is in 2.1.3. K is tuned per filament with `M900`.
+- **My calibrated values built in,** so `M502` restores them: E-steps 97.40, extruder max feed rate 50, retract acceleration 1000, and PID 29.84 / 1.96 / 55.47.
+- **`EMERGENCY_PARSER` on**, so `M112` works even when the command queue is full.
+- **Bed tramming menu on** (moves to the four corners for manual leveling).
+- **`ARC_SUPPORT` off** to save flash; Cura doesn't emit arcs.
+- **Left off on purpose:** mesh leveling (I level manually), firmware retraction (Cura handles it, and my retraction-tower plugin needs it off), S-curve, and input shaping (too heavy for an 8-bit CPU).
+- **Thermal runaway protection** stays on for the hotend and bed.
+- **Source fix: the SD menu prints the file you confirmed.** In upstream Marlin, the file browser could print the next file in the list instead of the one confirmed on the "Start Print …?" screen. This build saves the clicked file at click time and uses it for both the prompt and the print.
 
-This branch is for patches to the latest 2.1.x release version. Periodically this branch will form the basis for the next minor 2.1.x release.
+The full tables with reasons, and the commit list, are in **[CHANGES.md](CHANGES.md)**.
 
-Download earlier versions of Marlin on the [Releases page](//github.com/MarlinFirmware/Marlin/releases).
+## Repo layout
 
-## Example Configurations
+| Path | Contents |
+|---|---|
+| `firmware/` | Ready-to-flash `.hex` files: **`-LA`** (the main build) and **`-noLA`** (fallback if the extruder stalls with LA), plus checksums |
+| `backup/` | Read from the printer before the first flash: my 2020 firmware. `_app.hex` is the rollback file; the full dump also includes the bootloader. |
+| `Marlin/` | The Marlin 2.1.3 source. My config is in `Marlin/Configuration.h` and `Marlin/Configuration_adv.h`; the SD fix is in `Marlin/src/lcd/menu/menu_media.cpp` |
+| `buildroot/`, `ini/`, `platformio.ini`, … | Upstream Marlin build files, unchanged |
+| `tools/backup_tool.py` | Checks a flash dump and writes the application-only rollback file |
+| [FLASHING.md](FLASHING.md) | Step-by-step: backup, flash, EEPROM reset, checks, LA tuning, rollback (macOS, zsh) |
+| [CHANGES.md](CHANGES.md) | Every change from upstream with its reason, build sizes, and how to rebuild or rebase |
 
-Before you can build Marlin for your machine you'll need a configuration for your specific hardware. Upon request, your vendor will be happy to provide you with the complete source code and configurations for your machine, but you'll need to get updated configuration files if you want to install a newer version of Marlin. Fortunately, Marlin users have contributed hundreds of tested configurations to get you started. Visit the [MarlinFirmware/Configurations](//github.com/MarlinFirmware/Configurations) repository to find the right configuration for your hardware. Make sure to select a compatible branch! [The Marlin Download Page](//marlinfw.org/meta/download/) matches compatible software and configuration packages.
+## Quick reference
 
-## Building Marlin 2.1
+Flash the main build (details and checks in [FLASHING.md](FLASHING.md)). The port name changes with the USB socket:
 
-To build and upload Marlin you will use one of these tools:
+```bash
+avrdude -v -p m1284p -c arduino -P /dev/cu.usbserial-120 -b 115200 -D -U flash:w:firmware/ender3pro-v115-marlin2.1.3-LA.hex:i
+```
 
-- The free [Visual Studio Code](//code.visualstudio.com/download) using the [Auto Build Marlin](//marlinfw.org/docs/basics/auto_build_marlin.html) extension.
-- Marlin is optimized to build with the [PlatformIO IDE](//platformio.org/) extension for Visual Studio Code.
-- You can also use VSCode with devcontainer : See [Installing Marlin (VSCode devcontainer)](https://marlinfw.org/docs/basics/install_devcontainer_vscode.html).
-- You can still build Marlin with [Arduino IDE](//www.arduino.cc/en/main/software) : See [Building Marlin with Arduino](//marlinfw.org/docs/basics/install_arduino.html). We hope to improve the Arduino build experience, but at this time, PlatformIO is the preferred choice.
+Rebuild from source (needs PlatformIO), from the repo root:
 
-## 32-bit ARM boards
+```bash
+pio run -e melzi_optiboot_optimized
+```
 
-Marlin is compatible with a plethora of 32-bit ARM boards, which offer ample computational power and memory and allows Marlin to deliver state-of-the-art performance and features we like to see in modern 3d printers. Some of the newer features in Marlin will require use of a 32-bit ARM board.
+Roll back to the 2020 firmware:
 
-## 8-Bit AVR Boards
+```bash
+avrdude -v -p m1284p -c arduino -P /dev/cu.usbserial-120 -b 115200 -D -U flash:w:backup/ender3pro_backup_2020_app.hex:i
+```
 
-Marlin originates from the era of Arduino based 8-bit boards, and we aim to support 8-bit AVR boards in perpetuity. Both 32-bit and 8-bit boards are covered by a single code base that can apply to all machines. Our goal is to support casual hobbyists, tinkerers, and owners of older machines and boards, striving to allow them to benefit from the community's innovations just as much as those with fancier machines and newer boards. In addition, these venerable AVR-based machines are often the best for testing and feedback!
+After any flash to a different Marlin version, reset the EEPROM: choose **Reset** on the LCD prompt, or send `M502` then `M500`.
 
-## Hardware Abstraction Layer (HAL)
+**Build size:** the LA build uses 123,286 bytes of flash (94.8% of Optiboot's 130,048) and 5,115 of 16,384 bytes of RAM.
 
-Marlin's Hardware Abstraction Layer provides a common API for all the platforms it targets. This allows Marlin code to address the details of motion and user interface tasks at the lowest and highest levels with no system overhead, tying all events directly to the hardware clock.
+## Status
 
-Every new HAL opens up a world of hardware. Marlin currently has HALs for more than a dozen platforms. While AVR and STM32 are the most well known and popular ones, others like ESP32 and LPC1768 support a variety of less common boards. At this time, an HAL for RP2040 is available in beta; we would like to add one for the Duet3D family of boards. A HAL that wraps an RTOS is an interesting concept that could be explored.
+- **2026-12-04:**
+  - Backed up the 2020 firmware and checked the backup.
+  - Flashed the LA build and verified it by reading it back; the bootloader is intact.
+  - EEPROM reset, and `M503` matches the expected values.
+  - Motor directions, homing, heating and the 100 mm E-steps check all passed.
+  - Found that the SD menu could print a different file than the one confirmed. Forked Marlin and fixed it (`firmware/` has the fixed build). **Not flashed yet.**
+- **Still to do:**
+  - Flash the SD-fix build, then check that the confirmed file is the one that prints.
+  - A normal print at K = 0 to confirm the extruder runs reliably.
+  - Tune K with the [K-factor test pattern](https://marlinfw.org/tools/lin_advance/k-factor.html), then put `M900 K…` in Cura's start G-code and turn coasting off.
+  - Optional: retune PID for the all-metal hotend with `M303 E0 S210 C8 U1`, then `M500`.
+  - In Cura: temperature tower, flow and retraction tower calibration.
 
-Did you know that Marlin includes a Simulator that can run on Windows, macOS, and Linux? Join the Discord to help move these sub-projects forward!
+## Licence
 
-### Supported Platforms
-
-| Platform | MCU | Example Boards |
-| --- | --- | --- |
-| [Arduino AVR](//www.arduino.cc/) | ATmega | RAMPS, Melzi, RAMBo |
-| [Teensy++ 2.0](//www.microchip.com/en-us/product/AT90USB1286) | AT90USB1286 | Printrboard |
-| [Arduino Due](//www.arduino.cc/en/Guide/ArduinoDue) | SAM3X8E | RAMPS-FD, RADDS, RAMPS4DUE |
-| [ESP32](//github.com/espressif/arduino-esp32) | ESP32 | FYSETC E4, E4d@BOX, MRR |
-| [GD32](//www.gigadevice.com/) | GD32 ARM Cortex-M4 | Creality MFL GD32 V4.2.2 |
-| [HC32](//www.huazhoucn.com/) | HC32 | Ender-2 Pro, Voxelab Aquila |
-| [LPC1768](//www.nxp.com/products/processors-and-microcontrollers/arm-microcontrollers/general-purpose-mcus/lpc1700-cortex-m3/512-kb-flash-64-kb-sram-ethernet-usb-lqfp100-package:LPC1768FBD100) | ARM® Cortex-M3 | MKS SBASE, Re-ARM, Selena Compact |
-| [LPC1769](//www.nxp.com/products/processors-and-microcontrollers/arm-microcontrollers/general-purpose-mcus/lpc1700-cortex-m3/512-kb-flash-64-kb-sram-ethernet-usb-lqfp100-package:LPC1769FBD100) | ARM® Cortex-M3 | Smoothieboard, Azteeg X5 mini, TH3D EZBoard |
-| [Pico RP2040](//www.raspberrypi.com/documentation/microcontrollers/pico-series.html) | Dual Cortex M0+ | BigTreeTech SKR Pico |
-| [STM32F103](//www.st.com/en/microcontrollers-microprocessors/stm32f103.html) | ARM® Cortex-M3 | Malyan M200, GTM32 Pro, MKS Robin, BTT SKR Mini |
-| [STM32F401](//www.st.com/en/microcontrollers-microprocessors/stm32f401.html) | ARM® Cortex-M4 | ARMED, Rumba32, SKR Pro, Lerdge, FYSETC S6, Artillery Ruby |
-| [STM32F7x6](//www.st.com/en/microcontrollers-microprocessors/stm32f7x6.html) | ARM® Cortex-M7 | The Borg, RemRam V1 |
-| [STM32G0B1RET6](//www.st.com/en/microcontrollers-microprocessors/stm32g0x1.html) | ARM® Cortex-M0+ | BigTreeTech SKR mini E3 V3.0 |
-| [STM32H743xIT6](//www.st.com/en/microcontrollers-microprocessors/stm32h743-753.html) | ARM® Cortex-M7 | BigTreeTech SKR V3.0, SKR EZ V3.0, SKR SE BX V2.0/V3.0 |
-| [SAMD21P20A](//www.adafruit.com/product/4064) | ARM® Cortex-M0+ | Adafruit Grand Central M4 |
-| [SAMD51P20A](//www.adafruit.com/product/4064) | ARM® Cortex-M4 | Adafruit Grand Central M4 |
-| [Teensy 3.2/3.1](//www.pjrc.com/teensy/teensy31.html) | MK20DX256VLH7 ARM® Cortex-M4 |
-| [Teensy 3.5](//www.pjrc.com/store/teensy35.html) | MK64FX512-VMD12 ARM® Cortex-M4 |
-| [Teensy 3.6](//www.pjrc.com/store/teensy36.html) | MK66FX1MB-VMD18 ARM® Cortex-M4 |
-| [Teensy 4.0](//www.pjrc.com/store/teensy40.html) | MIMXRT1062-DVL6B ARM® Cortex-M7 |
-| [Teensy 4.1](//www.pjrc.com/store/teensy41.html) | MIMXRT1062-DVJ6B ARM® Cortex-M7 |
-| Linux Native | x86 / ARM / RISC-V | Raspberry Pi GPIO |
-| Simulator | Windows, macOS, Linux | Desktop OS |
-| [All supported boards](//marlinfw.org/docs/hardware/boards.html#boards-list) | All platforms | All boards |
-
-## Marlin Discord
-
-The [Marlin Firmware Discord](//discord.gg/marlin-firmware-461605380783472640) is a great place to discuss issues with Marlin users and developers, get interactive help with troubleshooting, and build on your best ideas to improve to Marlin in tandem with the most active members of the development team.
-
-<p align="center">
-  <a target="_blank" href="https://discord.gg/marlin-firmware-461605380783472640">
-    <img src="https://dcbadge.limes.pink/api/server/https://discord.gg/marlin-firmware-461605380783472640">
-  </a>
-</p>
-
-## Other Marlin Support
-
-The Issue Queue is reserved for Bug Reports and Feature Requests. Please use the following resources for help with configuration and troubleshooting:
-
-- [Marlin Documentation](//marlinfw.org) - Official Marlin documentation
-- ["Marlin Firmware"](//www.facebook.com/groups/1049718498464482/) Facebook Group
-- [Marlin Forum](//forums.reprap.org/list.php?415) at RepRap.org
-- ["Marlin Firmware for 3D Printers"](//www.facebook.com/groups/3Dtechtalk/) Facebook Group
-- [Marlin Configuration](//www.youtube.com/results?search_query=marlin+configuration) playlist on YouTube
-
-## Contributing Patches
-
-Contribute your patches to Marlin by submitting a Pull Request to the ([bugfix-2.1.x](//github.com/MarlinFirmware/Marlin/tree/bugfix-2.1.x)) branch.
-
-- We use the `bugfix-2.1.x` branch to fix bugs and integrate new features into the latest firmware. Use with caution!
-- We maintain `lts-x.x.x` branches, mainly for vendors, so that older versions of Marlin can be patched as-needed to stay functional and fix bugs.
-- Follow the [Coding Standards](//marlinfw.org/docs/development/coding_standards.html) to gain points with the maintainers.
-- Please submit Feature Requests and Bug Reports to the [Issue Queue](//github.com/MarlinFirmware/Marlin/issues/new/choose). See above for user support.
-- Whenever you add new features, be sure to add one or more build tests to `buildroot/tests`. Any tests added to a PR will be run within that PR on GitHub servers as soon as they are pushed. To minimize iteration be sure to run your new tests locally, if possible.
-  - Local build tests:
-    - All: `make tests-config-all-local`
-    - Single: `make tests-config-single-local TEST_TARGET=...`
-  - Local build tests in Docker:
-    - All: `make tests-config-all-local-docker`
-    - Single: `make tests-config-all-local-docker TEST_TARGET=...`
-  - To run all unit test suites:
-    - Using PIO: `platformio run -t test-marlin`
-    - Using Make: `make unit-test-all-local`
-    - Using Docker + make: `make unit-test-all-local-docker`
-  - To run a single unit test suite:
-    - Using PIO: `platformio run -t marlin_<test-suite-name>`
-    - Using make: `make unit-test-single-local TEST_TARGET=<test-suite-name>`
-    - Using Docker + make: `make unit-test-single-local-docker TEST_TARGET=<test-suite-name>`
-- If your feature can be unit tested, add one or more unit tests. For more information see our documentation on [Unit Tests](test).
-
-## Contributors
-
-Marlin is constantly improving thanks to a huge number of contributors from all over the world bringing their specialties and talents. Huge thanks are due to [all the contributors](//github.com/MarlinFirmware/Marlin/graphs/contributors) who regularly patch up bugs, help direct traffic, and basically keep Marlin from falling apart. Marlin's continued existence would not be possible without them.
-
-Marlin Firmware original logo design by Ahmet Cem TURAN [@ahmetcemturan](//github.com/ahmetcemturan).
-
-## Project Leadership
-
-| Name | Role | Link | Donate |
-| --- | --- | --- | --- |
-| 🇺🇸 Scott Lahteine | Project Lead | [[@thinkyhead](//github.com/thinkyhead)] | [❤️ Donate](//marlinfw.org/docs/development/contributing.html#donate) |
-| 🇳🇿 Peter Ellens | Admin | [[@ellensp](//github.com/ellensp)] | [❤️ Donate](//ko-fi.com/ellensp) |
-| 🇬🇧 Chris Pepper | Admin | [[@p3p](//github.com/p3p)] |
-| 🇺🇸 Keith Bennett | Admin | [[@thisiskeithb](//github.com/thisiskeithb)] | [❤️ Donate](//github.com/sponsors/thisiskeithb) |
-| 🇺🇸 Roxanne Neufeld | Admin | [[@Roxy-3D](//github.com/Roxy-3D)] |
-| 🇺🇸 Jason Smith | Admin | [[@sjasonsmith](//github.com/sjasonsmith)] |
-| 🇧🇷 Victor Oliveira | Admin | [[@rhapsodyv](//github.com/rhapsodyv)] |
-| 🇺🇸 Bob Kuhn | Admin | [[@Bob-the-Kuhn](//github.com/Bob-the-Kuhn)] |
-| 🇳🇱 Erik van der Zalm | Founder | [[@ErikZalm](//github.com/ErikZalm)] |
-
-## Star History
-
-<a id="starchart" href="//star-history.com/#MarlinFirmware/Marlin&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=MarlinFirmware/Marlin&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=MarlinFirmware/Marlin&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=MarlinFirmware/Marlin&type=Date" />
-  </picture>
-</a>
-
-## License
-
-Marlin is published under the [GPL license](/LICENSE) because we believe in open development. The GPL comes with both rights and obligations. Whether you use Marlin firmware as the driver for your open or closed-source product, you must keep Marlin open, and you must provide your compatible Marlin source code to end users upon request. The most straightforward way to comply with the Marlin license is to make a fork of Marlin on GitHub, perform your modifications, and direct users to your modified fork.
+Marlin is GPL-3.0 (see `LICENSE`), and this fork, including my changes, is under the same licence. Marlin's own README is at [MarlinFirmware/Marlin](https://github.com/MarlinFirmware/Marlin#readme).

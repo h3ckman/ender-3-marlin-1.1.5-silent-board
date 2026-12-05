@@ -19,3 +19,7 @@
 *.fon binary
 *.bin binary
 *.woff binary
+
+# Keep flashable/backup hex files byte-exact (checksums in SHA256SUMS)
+firmware/*.hex -text
+backup/*.hex -text
