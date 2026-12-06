@@ -60,6 +60,7 @@ New PLA and v4 fixed most of the zits, but the print failed again: the feeder ch
 - They bunch up on the top of the base and the feet. Layer 31 (Z 3.92, the base's top skin) has 157 retractions in about 3.5 minutes; layers 31–35 have 553 in about 12 minutes.
 - So the same few millimetres of filament go back and forth through the feeder gear up to **65 times**, and 120 mm of the filament pass it 20 times or more. Each pass also pulls soft plastic up into the heatbreak.
 - Cura's *Maximum Retraction Count* was at its default (90 per 5 mm of filament), so nothing limited this.
+- **Confirmed:** the print failed at about 4–6 mm, exactly where the retractions bunch up.
 
 **Why it jams here:** the hotend is all-metal with a Bowden tube. In an all-metal hotend the plastic touches the metal heatbreak, not a PTFE liner. PLA gets sticky at 60–100 °C, which is the temperature of the heatbreak. Long, frequent retractions pull molten PLA up into it, where it sets as a plug. The extruder then pushes against the plug, slips, and grinds a notch in the filament. Whichever starts it, the cure is the same: fewer and shorter retractions and a well-cooled heatbreak.
 
