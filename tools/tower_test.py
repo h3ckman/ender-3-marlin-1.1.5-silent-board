@@ -3,7 +3,7 @@
 
 Usage:
   python3 tools/tower_test.py temp    [--from 225] [--to 190] [--step 5] [-o FILE]
-  python3 tools/tower_test.py retract [--temp 200] [--from 3] [--to 6] [--step 1] [-o FILE]
+  python3 tools/tower_test.py retract [--temp 200] [--from 2] [--to 5] [--step 1] [-o FILE]
 
 What it prints: two hollow square posts (15 mm, 2 walls) 30 mm apart on a one-layer
 base plate. Every layer prints post A, retracts, travels across the gap, prints post B;
@@ -14,7 +14,7 @@ The tower is split into bands of 5 mm. One setting changes per band:
 - temp:    nozzle temperature, hottest at the bottom (225, 220, ... 190 by default).
            The change is sent at the start of the band without waiting, as Cura's
            tower scripts do; the hotend settles within the first few layers.
-- retract: retraction distance, shortest at the bottom (3, 4, 5, 6 mm by default),
+- retract: retraction distance, shortest at the bottom (2, 3, 4, 5 mm by default),
            at one temperature.
 Each band after the first starts with a 2-layer groove (walls inset 0.5 mm), so you
 can count bands from the bottom. The LCD shows the band being printed.
@@ -56,8 +56,8 @@ CX, CY = 110.0, 110.0    # centre of the pattern on the bed
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("mode", choices=("temp", "retract"))
-    ap.add_argument("--from", dest="start", type=float, help="bottom band value (temp: 225, retract: 3)")
-    ap.add_argument("--to", dest="end", type=float, help="top band value (temp: 190, retract: 6)")
+    ap.add_argument("--from", dest="start", type=float, help="bottom band value (temp: 225, retract: 2)")
+    ap.add_argument("--to", dest="end", type=float, help="top band value (temp: 190, retract: 5)")
     ap.add_argument("--step", type=float, help="change per band (temp: 5, retract: 1)")
     ap.add_argument("--temp", type=int, default=200, help="nozzle temperature for the retraction test")
     ap.add_argument("--retract", type=float, default=5.0, help="retraction for the temperature tower, mm")
@@ -74,7 +74,7 @@ def main():
     if a.mode == "temp":
         start, end, step = a.start or 225, a.end or 190, abs(a.step or 5)
     else:
-        start, end, step = a.start or 3, a.end or 6, abs(a.step or 1)
+        start, end, step = a.start or 2, a.end or 5, abs(a.step or 1)
     sign = 1 if end >= start else -1
     n = int(round(abs(end - start) / step)) + 1
     values = [round(start + sign * i * step, 3) for i in range(n)]
