@@ -1,73 +1,89 @@
-# Plan: a "normal" Cura profile
+# "Normal" Cura profile
 
 **Goal (2026-12-06):** a second Cura profile for everyday parts on the same printer (Ender 3 Pro, all-metal hotend, Bowden, 0.4 mm nozzle, PLA at about 200 °C). It should balance detail, filament and print time better than the minis profile, which makes larger parts take far too long. The minis profile (v5) stays as it is for minis.
 
+**Status:** Normal v1 is built (`cura/Alex Normal v1 0.2mm Ender 3 Pro.curaprofile`, text in `cura/profile_normal_v1/`) and checked on paper. The flow test is ready (`calibration/flow-test-200C.gcode`, `-210C`). Neither has been printed.
+
 ## Starting point: Upper_W and Upper_L
 
-Both were sliced with Minis v5 at 0.2 mm layers and 8 % infill, and both printed perfectly. They're the baseline to beat.
+Both were sliced with Minis v5 at 0.2 mm layers and 8 % infill, and both printed perfectly. The W is Fredoka `Upper_W.stl` at 125 % (100 × 76 × 25 mm).
 
 | | Upper_W | Upper_L |
 |---|---|---|
-| Size | 122 × 98 × 25 mm | 104 × 118 × 25 mm |
 | Cura time | 4 h 04 | 5 h 16 |
 | Filament | 11.8 m | 15.2 m |
 
-Where the time goes (my estimate from the G-code; my absolute times run high, but the shares hold):
-
-| Feature | Share of time | Average speed | Set in v5 |
-|---|---|---|---|
-| Infill (gyroid 8 %) | ~42 % | 38 mm/s | 50 |
-| Inner walls | ~24 % | 35 | 35 |
-| Outer wall | ~14 % | 25 | 25 |
-| Top/bottom skin | ~14 % | 23 | 25 (top 20) |
-| Travel and retractions | ~4 % | | 150 |
-
-So nearly everything runs at mini speeds. At 0.2 × 0.4 mm and 50 mm/s, infill only melts about 4 mm³/s. The walls melt even less.
+Almost everything ran at mini speeds. Infill took about 42 % of the time, inner walls about 24 %, outer wall and skin about 14 % each. The fastest feature (infill) only asked the hotend for 3.8 mm³/s.
 
 ## What limits speed on this printer
 
-1. **How fast the hotend can melt PLA (max volumetric flow).** This is the real ceiling. Beyond it, walls go thin and rough, and then the extruder clicks or grinds. A stock-size heater on an all-metal hotend usually manages roughly 8–12 mm³/s of PLA at 200–210 °C. We haven't measured it, so step 1 does.
-2. **Acceleration: firmware caps X/Y at 500 mm/s²** (`DEFAULT_MAX_ACCELERATION {500, 500, 100, 5000}`). Cura's travel acceleration of 1000 gets cut to 500. On short moves (gyroid curves, small islands), acceleration matters more than the speed setting. This can be raised without reflashing: `M201 X1000 Y1000` in the start G-code (step 5).
-3. **CPU per move.** The planner stats measured about 325 moves/s. That only matters on tiny segments (≈ 100 mm/s at 0.3 mm per segment), so it isn't a limit for normal parts. The Done screen's stall count will show if it ever becomes one.
-4. **Linear Advance is compiled out,** so higher acceleration and speed show up as slightly rounded or bulged corners. Outer walls stay moderate for that reason.
+1. **Acceleration: 500 mm/s² for X and Y** in the firmware (`DEFAULT_MAX_ACCELERATION {500, 500, 100, 5000}`). Cura's printer definition uses the same 500 in its time estimate. Gyroid infill and small features are mostly short moves that never reach their set speed, so this matters more than the speed settings (see the results below).
+2. **How fast the hotend can melt PLA (max volumetric flow).** Unmeasured; the flow test measures it. Normal v1 asks for at most 6.8 mm³/s, which a stock-size heater on an all-metal hotend normally manages. The flow test confirms that it's below 80 % of what this hotend can do.
+3. **CPU per move:** about 325 moves/s measured by the planner stats. Not a limit for normal parts; the Done screen's stall count would show it.
+4. **No Linear Advance** (compiled out), so the outer wall stays at 35 mm/s to keep corners sharp.
 
-## Settings to change (draft, before any tests)
+## Normal v1 settings
 
-Retraction stays as in v5 for heat creep safety: cap 10, retraction distance from the retraction test. Everything else in v5 that printed well stays too: flow 95 %, 200 °C, monotonic top, tree supports.
+Retraction stays as in v5 for heat creep safety: distance 5 mm (change it to the retraction test's winner), cap 10. Kept from v5: flow 95 %, 200 °C (205 first layer), bed 65, monotonic top, tree supports, first layer 20 mm/s with −0.1 mm elephant-foot compensation.
 
-| Area | Minis v5 | Normal draft | Why |
+| Area | Minis v5 | Normal v1 | Why |
 |---|---|---|---|
-| Layer height | 0.12 | **0.2** (first layer 0.2) | Upper_W/L show 0.2 looks good on this printer |
-| Line width | 0.4 (outer 0.38) | **0.42**, infill **0.45** | Slightly fewer lines; outer wall stays sharp |
-| Walls | 3 | **3** (1.26 mm) | Strong enough for parts; 2 to save time only for decorative parts |
-| Top / bottom | 0.84 / 0.6 | **0.8 / 0.6** (4 / 3 layers) | |
-| Infill | gyroid 8 % | **gyroid 12 %** (also try cubic) | 8 % was fine for these; 12 % is a safer default for parts |
-| Infill layer thickness | 0.2 | **0.4** (infill every other layer) | Half the infill moves, so less acceleration overhead; capped by melt rate |
-| Outer wall speed | 25 | **35** | |
-| Inner wall speed | 35 | **60** | |
-| Infill speed | 50 | **from step 1**, about 60–80 | Keep below max flow (0.4 × 0.45 × v) |
-| Top/bottom speed | 25 (top 20) | **45** (top 35) | |
-| First layer | 20 | **20** | Unchanged: adhesion |
-| Travel | 150 | **150** | |
-| Acceleration print / outer / travel | 500 / 400 / 1000 | **1000 / 500 / 1500** (needs step 5) | Real effect only after M201 is raised |
-| Minimum layer time | 12 s | **8 s** | Big layers never hit it; small tops still cool |
-| Combing | Within infill, max 10 mm | **Not on Outer Surface**, max **0** (no limit) | Far fewer retractions, so less wear and heat creep, and faster |
-| Retract before outer wall | forced | **off** (Cura default) | That was a mini zit fix |
+| Layer height | 0.12 | **0.2** | Upper_W/L show 0.2 looks good on this printer |
+| Line width | 0.4 (outer 0.38) | **0.42**, outer 0.4, infill 0.45 | Slightly fewer lines; outer wall stays sharp |
+| Walls | 3 | **3** | Strong enough for parts |
+| Top / bottom | 0.84 / 0.6 | **0.8 / 0.6** | 4 / 3 layers |
+| Infill | gyroid 8 % | **gyroid 12 %** | Safer default for parts; use 8 % for decorative pieces |
+| Infill layer thickness | 0.12 | **0.4** (infill every other layer) | Worth 43 min on the W (see below) |
+| Speeds: outer / inner / infill / top-bottom / top surface | 25 / 35 / 50 / 25 / 20 | **35 / 60 / 40 / 45 / 35** | Infill 40 mm/s at double height = 6.8 mm³/s |
+| Acceleration print / outer / travel | 500 / 400 / 1000 | **500 / 500 / 500** | What the firmware actually does, so Cura's estimate stays honest |
+| Minimum layer time | 12 s | **8 s** | |
+| Combing | Within infill, max 10 mm | **Not on Outer Surface**, no limit | 679 → 19 retractions on the W |
+| Retract before outer wall | forced | **automatic** (Cura default) | That was a mini zit fix |
 | Z seam | Back | **Sharpest corner, Smart hiding** | Hides the seam in corners on parts |
 | Skirt | 3 lines | **2 lines** | |
-| Temperature | 200 | **200–210, from step 1** | More flow may need 5–10 °C more |
+| Optimize wall order | off | **on** | Less travel |
 
-Rough expected gain: walls and skin about 1.6× faster, infill limited by the melt rate. My guess is **Upper_W from 4 h 04 to about 2 h 15–2 h 45** by Cura's estimate. Step 3 checks this on the real files.
+## Results on paper (Upper_W at 125 %)
+
+Sliced with Cura's own engine through `tools/cura_slice/`, which rebuilds Cura's settings stack. Run with the settings embedded in your v5 file, it reproduces Cura's slice: 4 h 04, the same layer count, and path lengths within 0.3 %. Times are Cura's estimates; earlier prints finished within a few minutes of them.
+
+| Slice | Time | Filament | Retractions | Notes |
+|---|---|---|---|---|
+| Minis v5, 0.2 mm, 8 % (as printed) | 4 h 04 | 11.8 m | 679 | |
+| **Normal v1** (12 %) | **2 h 29** | 13.2 m | **19** | −39 % time |
+| Normal v1 at 8 % infill | 2 h 16 | 11.7 m | 19 | Same filament as the v5 print |
+| Normal v1 with 2 walls | 2 h 13 | 11.6 m | 18 | Decorative only |
+| Normal v1, infill 55 mm/s | 2 h 26 | 13.2 m | 19 | Only 3 min: acceleration-limited; needs ≥ 9.4 mm³/s |
+| Normal v1, acceleration 1000 / travel 1500 | 2 h 20 | 13.2 m | 19 | Needs `M201 X1000 Y1000`; −9 min |
+| Both of the above | 2 h 16 | 13.2 m | 19 | |
+| Normal v1 with infill every layer (at 80 mm/s) | 3 h 12 | 13.4 m | 19 | Combined infill is the biggest single win |
+| 0.28 mm draft variant | 1 h 58 | 13.2 m | 18 | Coarser layers |
+
+**Takeaways:**
+- Normal v1 is about **40 % faster** with **97 % fewer retractions**, so less heat creep risk too.
+- With 12 % infill it uses 12 % more filament than the 8 % letter print; at 8 % it uses the same.
+- Faster infill and higher acceleration together save only 13 more minutes, so neither is worth chasing now.
+- Infill % and the wall count are the real knobs for big parts.
 
 ## Steps
 
-0. **Before starting:** retraction test (2–5 mm) and temperature tower from [CALIBRATION.md](CALIBRATION.md). The normal profile uses the same retraction distance.
-1. **Measure max volumetric flow.** New `tools/tower_test.py flow` mode: a one-wall cylinder printed as a spiral, with bands of rising flow (4, 6, 8, 10, 12, 14 mm³/s) set through the speed. One print at 200 °C and one at 210 °C, about 15 minutes each. Read the band where the wall goes thin or rough, or the extruder clicks. Use **80 % of that** as the ceiling for every speed in the profile.
-2. **Build "Alex Normal v1 0.2mm"** (`cura/profile_normal_v1/` + `.curaprofile`). The draft table above, with speeds set from step 1.
-3. **Check on paper.** You re-slice Upper_W (and Upper_L) with it and put the files on the SD card. I compare time, filament, retraction count and per-feature speeds with the v5 files, and look for any feature whose speed goes over the flow ceiling.
-4. **Test print.** First a 20 mm calibration cube: dimensions within ±0.1 mm, corners, top surface. Then a real part. Afterwards, read the Done screen: real time against Cura's, and no stalls.
-5. **Optional: acceleration.** Put `M201 X1000 Y1000` in the start G-code (no reflash; not saved to EEPROM). Print a ringing test, a thin tall box with a notch, to check for ghosting. The minis profile sends its own M204 values (500/400), so minis keep printing at 500. Their travel goes from 500 to the 1000 they already ask for.
-6. **Optional: Draft 0.28 variant** for jigs and prototypes, once Normal v1 is settled. Same settings, 0.28 layers, speeds rechecked against the flow ceiling (0.28 × 0.45 × v).
-7. **Docs:** results into this file, the profile table into CALIBRATION.md or the README, and the files in `cura/`.
+0. ✅ Plan.
+1. ✅ Flow test generator: `python3 tools/tower_test.py flow --temp 200`. It's a 90 mm one-wall cylinder printed as a spiral (no seam, no retractions), with eight 4 mm bands at 4, 6 … 18 mm³/s (28–126 mm/s at 0.3 × 0.5 mm). About 10 minutes plus heating.
+2. ✅ Normal v1 profile.
+3. ✅ Checked on paper (table above).
+4. **You:** print the flow test at 200 °C.
+   - Go up the wall to the first band that looks worse than the ones below it: thin or see-through lines, rough or matte, gaps between layers, or extruder clicks. The LCD shows the band number while printing.
+   - **If bands 1–3 (up to 8 mm³/s) are clean**, Normal v1 is safe as is.
+   - If band 3 is already bad, print the 210 °C version and raise the profile temperature, or I'll lower the infill speed.
+5. **You:** import Normal v1 and print a 20 mm calibration cube (dimensions within ±0.1 mm, corners, top surface), then a real part. Afterwards, read the Done screen: real time against Cura's, and no stalls.
+6. Optional, low value: `M201 X1000 Y1000` in the start G-code for −9 min on the W. Ghosting needs a ringing test first.
+7. Optional: an official 0.28 draft profile (1 h 58 on the W) for jigs and prototypes.
 
-Firmware: nothing to change. Step 5 is a G-code setting, and the firmware work stays paused.
+To check a profile change on paper:
+
+```bash
+python3 tools/cura_slice/slice.py cura/profile_normal_v1 MODEL.stl /tmp/out.gcode --scale 1.25
+python3 tools/cura_slice/compare.py OLD.gcode /tmp/out.gcode
+```
+
+Firmware: nothing to change. The firmware work stays paused.
