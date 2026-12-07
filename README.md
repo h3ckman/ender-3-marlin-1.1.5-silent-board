@@ -100,8 +100,8 @@ After any flash to a different Marlin version, reset the EEPROM: choose **Reset*
   - A normal print at K = 0 to confirm the extruder runs reliably.
   - Tune K with `calibration/kfactor-raised.gcode`, Marlin's K-factor line test raised on a base plate (see FLASHING.md), then put `M900 K…` in Cura's start G-code and turn coasting off.
   - Optional: retune PID for the all-metal hotend with `M303 E0 S210 C8 U1`, then `M500`.
-  - Cura profile: `cura/Alex Minis v3 0.12mm Ender 3 Pro.curaprofile` (text in `cura/profile_v3/`) and the start G-code in `cura/start-gcode.txt`. v3 = v2 with flow 95 %, retraction 5 mm (was 6.5) and min travel 1.5 mm (was 1.0): the Crusader jammed and chewed its filament on fine detail, most likely heat creep from long retractions on the all-metal hotend. It chewed through again on v4 (2026-12-05); v5 caps retractions at 10 per 5 mm of filament. See docs/CALIBRATION.md.
-  - Zits on minis: filament and mechanics check, temperature tower, retraction test, then the v5 Cura profile. See [docs/CALIBRATION.md](docs/CALIBRATION.md).
+  - Cura profile: `cura/Alex Minis v3 0.12mm Ender 3 Pro.curaprofile` (text in `cura/profile_v3/`) and the start G-code in `cura/start-gcode.txt`. v3 = v2 with flow 95 %, retraction 5 mm (was 6.5) and min travel 1.5 mm (was 1.0): the Crusader jammed and chewed its filament on fine detail, most likely heat creep from long retractions on the all-metal hotend. It chewed through again on v4 (2026-12-05); v5 caps retractions at 10 per 5 mm of filament; v6 (2026-12-07) raises the cap to 15. See docs/CALIBRATION.md.
+  - Zits on minis: filament and mechanics check, temperature tower, retraction test, then the v6 Cura profile. See [docs/CALIBRATION.md](docs/CALIBRATION.md).
   - Normal parts: `cura/Alex Normal v2 0.2mm Ender 3 Pro.curaprofile` (about 40 % faster than the minis profile on big parts; retraction cap 15) and the hotend flow test. See [docs/CURA-NORMAL-PROFILE.md](docs/CURA-NORMAL-PROFILE.md).
 
 ## Licence

@@ -12,7 +12,7 @@ Change one thing at a time, on short tests, not on 2-hour minis.
 2. **Mechanics.** The Bowden couplers at the extruder and the hotend are tight and their clips are in; the tube doesn't move when the extruder retracts. Cut off any filament with feeder bite marks from the earlier jam.
 3. **Temperature tower:** `calibration/temp-tower-190-225.gcode` (about 45 minutes).
 4. **Retraction test at the temperature from step 3:** `calibration/retraction-test-200C.gcode` (2, 3, 4, 5 mm) is made for 200 °C. For another temperature: `python3 tools/tower_test.py retract --temp 195` (about 25 minutes).
-5. Put the results into Cura (the v5 profile's temperature and retraction distance) and print a mini.
+5. Put the results into Cura (the v6 profile's temperature and retraction distance) and print a mini.
 
 ## The towers (`tools/tower_test.py`)
 
@@ -96,3 +96,16 @@ The window (*Minimum Extrusion Distance Window*) follows the retraction distance
 Then set **Retraction Distance** to the winner of the retraction test (2–5 mm). On this all-metal Bowden hotend, pick the shortest one that's clean enough; 3–4 mm is typical.
 
 If it still jams after that, the next lever is **Combing Mode** "Not on Outer Surface" (currently "Within Infill"), so travels inside the model stop retracting.
+
+## Cura profile v6 (2026-12-07)
+
+`cura/Alex Minis v6 0.12mm Ender 3 Pro.curaprofile` (files in `cura/profile_v6/`). v5 with **Maximum Retraction Count 15** (was 10), the same raise as Normal v2, for fewer strings and zits on detailed parts.
+
+Checked on paper with `tools/cura_slice` (the profile as is, no per-print changes):
+
+| Model | v5 retractions | v6 retractions | Worst spot, passes per 5 mm of filament | Time |
+|---|---|---|---|---|
+| Crusader (rb) | 699 | 981 | 10 → 15 | 1 h 16 → 1 h 18 |
+| 5 × 5 pin grid | 1,273 | 1,902 | 9 → 14 | 1 h 36 → 1 h 40 |
+
+**Watch the Crusader's base top and feet.** All 23 spots that reach 12 or more passes are at 2–6 mm, the same height where v4 jammed (v4 reached 65 there). 15 is still far below that, but if v6 jams or the filament shows bite marks around that height, go back to v5 for that model, or switch combing to "Not on Outer Surface" (end of the v5 section above).
