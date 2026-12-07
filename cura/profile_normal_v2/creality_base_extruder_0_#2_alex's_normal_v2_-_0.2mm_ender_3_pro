@@ -1,0 +1,60 @@
+[general]
+version = 4
+name = Alex's Normal v2 - 0.2mm Ender 3 Pro
+definition = creality_base
+
+[metadata]
+type = quality_changes
+quality_type = standard
+intent_category = default
+position = 0
+setting_version = 27
+
+[values]
+acceleration_print = 500.0
+acceleration_travel = 500.0
+acceleration_wall_0 = 500.0
+bottom_thickness = 0.6
+cool_fan_speed = 100.0
+cool_lift_head = False
+cool_min_layer_time = 8.0
+cool_min_speed = 10.0
+fill_outline_gaps = True
+infill_line_width = 0.45
+infill_pattern = gyroid
+infill_sparse_density = 12.0
+infill_sparse_thickness = 0.4
+line_width = 0.42
+material_flow = 95.0
+material_print_temperature = 200.0
+material_print_temperature_layer_0 = 205.0
+optimize_wall_printing_order = True
+retraction_amount = 5.0
+retraction_combing_max_distance = 0.0
+retraction_count_max = 15
+retraction_min_travel = 1.5
+retraction_speed = 35.0
+roofing_layer_count = 1
+skin_monotonic = True
+skirt_line_count = 2
+small_feature_max_length = 16.0
+small_feature_speed_factor = 50.0
+speed_infill = 40.0
+speed_layer_0 = 20.0
+speed_print = 50.0
+speed_roofing = 35.0
+speed_topbottom = 45.0
+speed_travel = 150.0
+speed_wall = 50.0
+speed_wall_0 = 35.0
+speed_wall_x = 60.0
+support_interface_enable = False
+support_tree_branch_diameter = 3.0
+support_tree_tip_diameter = 0.8
+top_thickness = 0.8
+wall_line_count = 3
+wall_line_width_0 = 0.4
+xy_offset_layer_0 = -0.1
+z_seam_corner = z_seam_corner_weighted
+z_seam_type = sharpest_corner
+zig_zaggify_infill = True

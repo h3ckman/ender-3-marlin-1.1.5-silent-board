@@ -2,7 +2,20 @@
 
 **Goal (2026-12-06):** a second Cura profile for everyday parts on the same printer (Ender 3 Pro, all-metal hotend, Bowden, 0.4 mm nozzle, PLA at about 200 °C). It should balance detail, filament and print time better than the minis profile, which makes larger parts take far too long. The minis profile (v5) stays as it is for minis.
 
-**Status:** Normal v1 is built (`cura/Alex Normal v1 0.2mm Ender 3 Pro.curaprofile`, text in `cura/profile_normal_v1/`) and checked on paper. The flow test is ready (`calibration/flow-test-200C.gcode`, `-210C`). Neither has been printed.
+**Status:** Normal v2 is current (`cura/Alex Normal v2 0.2mm Ender 3 Pro.curaprofile`, text in `cura/profile_normal_v2/`). It is v1 with the retraction cap raised from 10 to 15. v1 printed a Spider-Man bust with no flaws (2026-12-07). The flow test (`calibration/flow-test-200C.gcode`, `-210C`) is not printed yet.
+
+## Normal v2 (2026-12-07): retraction cap 15
+
+The only change from v1 is `retraction_count_max` 10 → 15. The cap barely kicked in on the ball peg print: at most 9 retractions on any 5 mm of filament, and only 2 spots that full. On a stress model (5 × 5 grid of 4 mm pins, 12 mm tall) v2 retracts on 1,504 travels instead of 1,266, so fewer strings between islands, for about 2 extra minutes. The worst pile-up stays at 6 retractions per 5 mm of filament; the Crusader jammed at 65. The W letter doesn't change (19 retractions either way).
+
+## Flow: Cura and the printer multiply
+
+There are two flow settings, and they stack:
+
+- **Cura's Flow** (`material_flow`, 95 in the profile) is baked into the E numbers of the G-code. The file has no flow command.
+- **The printer's Flow** (Tune → Flow, or `M221`) multiplies on top of that while printing. It isn't saved to EEPROM and goes back to 100 % at power on. The status screen shows "flow N%" only when it isn't 100.
+
+So Cura 92 % with the printer at 96 % extrudes 0.92 × 0.96 = **88 %**. Keep the printer at 100 % and set flow in Cura only.
 
 ## Starting point: Upper_W and Upper_L
 
@@ -75,14 +88,14 @@ Sliced with Cura's own engine through `tools/cura_slice/`, which rebuilds Cura's
    - Go up the wall to the first band that looks worse than the ones below it: thin or see-through lines, rough or matte, gaps between layers, or extruder clicks. The LCD shows the band number while printing.
    - **If bands 1–3 (up to 8 mm³/s) are clean**, Normal v1 is safe as is.
    - If band 3 is already bad, print the 210 °C version and raise the profile temperature, or I'll lower the infill speed.
-5. **You:** import Normal v1 and print a 20 mm calibration cube (dimensions within ±0.1 mm, corners, top surface), then a real part. Afterwards, read the Done screen: real time against Cura's, and no stalls.
+5. ✅ (Spider-Man bust on v1, no flaws.) **You:** import Normal v2 and print a 20 mm calibration cube (dimensions within ±0.1 mm, corners, top surface), then a real part. Afterwards, read the Done screen: real time against Cura's, and no stalls.
 6. Optional, low value: `M201 X1000 Y1000` in the start G-code for −9 min on the W. Ghosting needs a ringing test first.
 7. Optional: an official 0.28 draft profile (1 h 58 on the W) for jigs and prototypes.
 
 To check a profile change on paper:
 
 ```bash
-python3 tools/cura_slice/slice.py cura/profile_normal_v1 MODEL.stl /tmp/out.gcode --scale 1.25
+python3 tools/cura_slice/slice.py cura/profile_normal_v2 MODEL.stl /tmp/out.gcode --scale 1.25
 python3 tools/cura_slice/compare.py OLD.gcode /tmp/out.gcode
 ```
 
