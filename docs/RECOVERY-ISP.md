@@ -1,5 +1,7 @@
 # Recovering the board with a USBasp (ISP)
 
+**Done 2026-12-09.** Fuses read L `0xD6`, H `0xDC`, E `0xFD`, lock `0xFF` (the diagnosis held: BOOTSZ = 2 KB at 0x1F800). Backups: `backup/bricked-2026-12-05.hex`, `backup/eeprom-before-isp.hex`. Wrote `firmware/ender3pro-v115-marlin2.1.3-isp-full.hex` (122,572 bytes, verified) and **H = `0xDE`** (1 KB boot section at 0x1FC00, Optiboot's own address). USB bootloader then answered (`avrdude -c arduino`), and a print ran normally. Notes from the day: avrdude in Claude's sandbox can't open USB devices, so the avrdude and serial commands ran in Alex's terminal; the USBasp clone's "cannot set sck period" warning is harmless. The screen lighting up when the USBasp is plugged in shows the adapter is the right way round.
+
 ## What happened (2026-12-05)
 
 On this Creality V1.1.5 board the chip's **boot section starts at 0x1F800**: Optiboot sits in its top 1 KB (0x1FC00) and the 1 KB below is empty. After any reset the chip starts executing at 0x1F800 and slides into Optiboot.
@@ -74,3 +76,13 @@ Then you walk through the new screens and run a short SD print.
 ## Avoiding a related problem: USB back-powering
 
 The USB cable can half-power this board while the printer is switched off. Unplug USB when you're not using it. If you power-cycle with USB plugged in, turn the printer on before plugging in USB, and unplug USB before switching it off. Or cover the 5V pin of the cable's printer end with tape: data still works.
+
+## If this board runs Klipper
+
+Klipper puts a small MCU program on this chip and the host (a Raspberry Pi) does the planning. Checked against Klipper's source on 2026-12-09:
+
+- **Config:** `config/printer-creality-ender3-2018.cfg` is the one for this board family (Melzi-style Creality V1.1.x, atmega1284p; same pins as this Marlin build: X step PD7, hotend PD5/PA7, bed PD4/PA6, ST7920 LCD). **Not** `printer-creality-ender3pro-2020.cfg`, which is for the 32-bit 4.2.2 board. Adjust from this repo: E rotation distance from 97.40 steps/mm, the all-metal hotend's PID, the 500 mm/s² limits as a starting point.
+- **Build:** `make menuconfig` → AVR, **atmega1284p**, **16 MHz**. The default serial baud is 250000; the Pi's `[mcu]` section must match.
+- **Flash:** `make flash FLASH_DEVICE=/dev/serial/by-id/...` runs `avrdude -c arduino` with no `-b`, which means 115200: exactly this board's Optiboot (the config's comment mentions 57600 for other Melzi bootloaders; not ours).
+- **Size and the boot section:** Klipper's AVR image is far smaller than Marlin, and with the fuse at `0xDE` resets always start at Optiboot, so the problem this doc fixed can't come back.
+- **Going back to Marlin** is one USB flash of `firmware/ender3pro-v115-marlin2.1.3.hex` (keep this repo) or the 2020 image.

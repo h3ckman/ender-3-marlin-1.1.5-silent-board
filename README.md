@@ -8,7 +8,7 @@ This is my personal Marlin build for **one specific printer**. It isn't a genera
 |---|---|
 | Printer | Creality Ender 3 Pro |
 | Mainboard | Creality **V1.1.5 Silent**: ATmega1284P, TMC2208 drivers soldered on and running standalone (always stealthChop, no UART) |
-| Bootloader | **Optiboot, 115200 baud** (confirmed: FW 4.5, signature `1E 97 05`) |
+| Bootloader | **Optiboot, 115200 baud** (confirmed: FW 4.5, signature `1E 97 05`). Fuses L `0xD6`, H `0xDE` (1 KB boot section since 2026-12-09), E `0xFD` |
 | Display | Stock 12864 LCD with a knob |
 | Hotend | All-metal, 0.4 mm brass nozzle |
 | Extruder | Metal Bowden extruder, Capricorn tubing |
@@ -93,10 +93,11 @@ After any flash to a different Marlin version, reset the EEPROM: choose **Reset*
 - **2026-12-05:** flashed the build now in `firmware/` (planner stats with CPU timing, review fixes, bed PID; 127,756 bytes) and verified it by reading it back.
 - **2026-12-05:** built the LCD overhaul (commit `3c92ca0`), reviewed independently and fixed, flashed and verified (129,550 bytes). It worked until a power cycle, then the screen stayed blank and the USB bootloader stopped answering: the build had reached 0x1F800, where this board starts after a reset. **The board needs an ISP flash to recover** ([docs/RECOVERY-ISP.md](docs/RECOVERY-ISP.md)); a USBasp is on order. The build is now capped below 0x1F800 and pads the gap with a jump to Optiboot.
 - **2026-12-05 (not flashed; the board needs ISP recovery first):** round 2, [docs/FIRMWARE-OVERHAUL-2.md](docs/FIRMWARE-OVERHAUL-2.md). A 32-move planner queue; icons, a temperature sparkline, a splash, live Z on the first layer (the knob sets the squish), autotune progress, a cooling countdown on the Done screen, new sounds; a halt screen that says what to do, with an alarm until you click. Then phase 4: 12 menus moved to a table-driven engine (−6,576 bytes; Main, the file browser and the confirm screen stay upstream). Checked in the desktop simulator. Build `1f3010f` in `firmware/`, 122,050 bytes.
-- **Still to do:**
-  - Recover the board with the USBasp ([docs/RECOVERY-ISP.md](docs/RECOVERY-ISP.md)); the ISP image already contains round 2.
+- **2026-12-09: recovered over ISP with a USBasp** ([docs/RECOVERY-ISP.md](docs/RECOVERY-ISP.md)). Backups first (flash and EEPROM, in `backup/`), then the full image: round 2 (`1f3010f`), the jump at 0x1F800, and the original Optiboot, verified. The **high fuse is now `0xDE`** (BOOTSZ 1 KB): every reset starts exactly at Optiboot, so no firmware size can block the bootloader again, and the flash limit is **130,048** bytes. The USB bootloader answers again, and the printer printed normally on round 2.
+- **Marlin work paused (2026-12-09)** for the Klipper + Forge direction; see "If this board runs Klipper" in [docs/RECOVERY-ISP.md](docs/RECOVERY-ISP.md).
+- **Still to do (if Marlin stays):**
   - Walk through each new screen (idle, preheat, a short SD print, done, About, the confirm screen, Filament, Maintenance).
-  - After the 2026-12-05 flash: `M502`, `M500`, bed autotune `M303 E-1 S65 C8 U1`, `M500`. Print the plaque and read the stats line on the LCD (or `M9000`).
+  - Settings after the ISP erase: `python3 tools/gcode_send.py M115 M502 M500 M503` (the EEPROM is blank until saved; the built-in values are the calibrated ones). Optional bed autotune `M303 E-1 S65 C8 U1`, `M500`. Read the stats line on the LCD (or `M9000`).
   - A normal print at K = 0 to confirm the extruder runs reliably.
   - Tune K with `calibration/kfactor-raised.gcode`, Marlin's K-factor line test raised on a base plate (see FLASHING.md), then put `M900 K…` in Cura's start G-code and turn coasting off.
   - Optional: retune PID for the all-metal hotend with `M303 E0 S210 C8 U1`, then `M500`.
