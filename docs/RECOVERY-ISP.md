@@ -27,9 +27,11 @@ Whether a power-up reaches Marlin depends on leftover register and RAM contents.
 
 ## Wiring
 
-1. **Switch the printer off, unplug its USB cable from the Mac, and take the SD card out.** Only the USBasp should power the board during programming, and the SD slot shares the programming pins (SPI).
-2. Find the **6-pin ISP header** (2 rows of 3 pins) next to the large square ATmega1284P chip on the mainboard. If you're not sure which one it is, send a photo of the board.
-3. Connect the USBasp through the 10-to-6 adapter. **Pin 1 matters:** the cable's red stripe goes to pin 1, which the board marks with a small triangle, a "1", or a square solder pad. The standard 6-pin layout:
+1. **Unplug the printer from the wall** (not just the switch: the power supply's mains terminals sit near the board), unplug its USB cable from the Mac, and **take the SD card out**. Only the USBasp powers the board during programming, and the SD slot shares the programming pins (SPI).
+2. **Open the electronics case** (the box on the right under the bed). The cover's fan is wired to the board: lift it gently and let it hang.
+3. Find the **6-pin ISP header**: 2 rows of 3 bare pins near the large square ATmega1284P chip. **Not** the 10-pin shrouded sockets: one of them is the LCD's, and the USBasp's 10-pin cable fits it but must never go there.
+4. **Send Claude a photo** of the header area (with the adapter held next to it) before plugging in, to confirm pin 1.
+5. Connect: USBasp → 10-pin cable → the adapter's 10-pin box (the cable's key fits one way) → the adapter's 6-pin socket onto the board header. **Pin 1 matters:** the adapter's MISO pin goes on the board's pin 1, marked with a small triangle, a "1", or a square solder pad. The adapter's labelled row (VCC, MOSI, GND) is pins 2, 4, 6. The standard 6-pin layout:
 
    | Pin | Signal | Pin | Signal |
    |---|---|---|---|
@@ -37,8 +39,8 @@ Whether a power-up reaches Marlin depends on leftover register and RAM contents.
    | 3 | SCK | 4 | MOSI |
    | 5 | RESET | 6 | GND |
 
-4. Set the USBasp's power jumper (the 3-pin one marked 3.3V / 5V next to U2) to **5V**. Leave JP2 and JP3 open; JP3 is the slow-clock jumper, and `-B 32` does the same in software.
-5. Plug the USBasp into the Mac.
+6. Set the USBasp's power jumper (the 3-pin one marked 3.3V / 5V next to U2) to **5V**. Leave JP2 and JP3 open; JP3 is the slow-clock jumper, and `-B 32` does the same in software.
+7. Plug the USBasp into the Mac. Its power LED lights, and the printer's screen may light up from the USBasp's 5 V; that's normal.
 
 ## Recovery (three commands)
 

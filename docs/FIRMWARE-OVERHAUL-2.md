@@ -159,6 +159,6 @@ Everything after phase 3 needs phase 4. If phase 4 frees less than estimated, ph
 
 ## Questions
 
-1. OK with the fuse change in phase 0? It's +1 KB, done with the programmer attached.
+1. ~~OK with the fuse change in phase 0?~~ **Yes (2026-12-09):** it goes in the same avrdude write as the recovery image.
 
 *Answered: usually one mini per plate, so cancel objects is deferred. Print counter not wanted; its space goes to look and feel. All phase 2 items were built, except levelling progress.*
