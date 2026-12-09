@@ -29,8 +29,8 @@ Whether a power-up reaches Marlin depends on leftover register and RAM contents.
 
 1. **Unplug the printer from the wall** (not just the switch: the power supply's mains terminals sit near the board), unplug its USB cable from the Mac, and **take the SD card out**. Only the USBasp powers the board during programming, and the SD slot shares the programming pins (SPI).
 2. **Open the electronics case** (the box on the right under the bed). The cover's fan is wired to the board: lift it gently and let it hang.
-3. Find the **6-pin ISP header**: 2 rows of 3 bare pins near the large square ATmega1284P chip. **Not** the 10-pin shrouded sockets: one of them is the LCD's, and the USBasp's 10-pin cable fits it but must never go there.
-4. **Send Claude a photo** of the header area (with the adapter held next to it) before plugging in, to confirm pin 1.
+3. Find the **6-pin ISP header**: 2 rows of 3 bare pins at the board's edge, **between the EXP1 socket (the LCD's rainbow cable) and the mini-USB port**, labelled `ISP` next to `R26` (checked on this board, 2026-12-09). **Not** the 10-pin shrouded sockets: one of them is the LCD's, and the USBasp's 10-pin cable fits it but must never go there.
+4. **Find pin 1 before plugging in.** Look for a triangle, dot, `1` or square pad at one corner of the header; a straight-down close-up with the flash on helps. If there's no mark, use a multimeter on continuity (printer unplugged): one probe on the USB port's metal shell, then touch the 4 corner pins. The one that beeps is **pin 6 (GND)**, and **pin 1 is the diagonally opposite corner**. If reversed, ISP usually just fails to find the chip, but check anyway.
 5. Connect: USBasp → 10-pin cable → the adapter's 10-pin box (the cable's key fits one way) → the adapter's 6-pin socket onto the board header. **Pin 1 matters:** the adapter's MISO pin goes on the board's pin 1, marked with a small triangle, a "1", or a square solder pad. The adapter's labelled row (VCC, MOSI, GND) is pins 2, 4, 6. The standard 6-pin layout:
 
    | Pin | Signal | Pin | Signal |
