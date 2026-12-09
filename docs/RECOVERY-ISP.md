@@ -27,7 +27,7 @@ Whether a power-up reaches Marlin depends on leftover register and RAM contents.
 
 ## Wiring
 
-1. **Switch the printer off and unplug its USB cable from the Mac.** Only the USBasp should power the board during programming.
+1. **Switch the printer off, unplug its USB cable from the Mac, and take the SD card out.** Only the USBasp should power the board during programming, and the SD slot shares the programming pins (SPI).
 2. Find the **6-pin ISP header** (2 rows of 3 pins) next to the large square ATmega1284P chip on the mainboard. If you're not sure which one it is, send a photo of the board.
 3. Connect the USBasp through the 10-to-6 adapter. **Pin 1 matters:** the cable's red stripe goes to pin 1, which the board marks with a small triangle, a "1", or a square solder pad. The standard 6-pin layout:
 
@@ -37,52 +37,37 @@ Whether a power-up reaches Marlin depends on leftover register and RAM contents.
    | 3 | SCK | 4 | MOSI |
    | 5 | RESET | 6 | GND |
 
-4. If the USBasp has a power jumper (marked 5V/3.3V or JP1), set it to **5V**.
+4. Set the USBasp's power jumper (the 3-pin one marked 3.3V / 5V next to U2) to **5V**. Leave JP2 and JP3 open; JP3 is the slow-clock jumper, and `-B 32` does the same in software.
 5. Plug the USBasp into the Mac.
 
-## Recovery
+## Recovery (three commands)
 
-Run these from the repo folder. Claude can run them for you.
+Run from the repo folder; Claude runs them for you and checks each output before the next.
 
-**1. Does the programmer see the chip?** Expect `Device signature = 1E 97 05`:
-
-```bash
-avrdude -c usbasp -p m1284p
-```
-
-If it says the target doesn't answer, check pin 1 orientation, then retry with a slower clock: add `-B 32`.
-
-**2. Read the fuses (read-only, for the record).** The high fuse should show BOOTSZ = 10: a 1024-word (2 KB) boot section starting at 0x1F800, which confirms the diagnosis. Expect `0xDC`, the Sanguino default, or `0xD4` if EESAVE is on. BOOTSZ = 11 (for example `0xDE`) would mean a 1 KB section at 0x1FC00 and a different cause. **Don't change any fuses.**
+**A. Check and back up (read-only).** One command: the chip signature (expect `1E 97 05`), the fuses, and copies of the flash and the EEPROM (your saved settings) as they are now.
 
 ```bash
-avrdude -c usbasp -p m1284p -U lfuse:r:-:h -U hfuse:r:-:h -U efuse:r:-:h -U lock:r:-:h
+avrdude -c usbasp -p m1284p -U lfuse:r:-:h -U hfuse:r:-:h -U efuse:r:-:h -U lock:r:-:h -U flash:r:backup/bricked-2026-12-05.hex:i -U eeprom:r:backup/eeprom-before-isp.hex:i
 ```
 
-**3. Save what's on the chip now** (for the record):
+- If the target doesn't answer: check pin 1, then add `-B 32` (slower clock).
+- The high fuse should be `0xDC` (or `0xD4` with EESAVE): BOOTSZ = 10, a 2 KB boot section starting at 0x1F800, which confirms the diagnosis. Anything else: **stop** and look before writing.
+
+**B. Write (erase, firmware, optional fuse; avrdude verifies each).** The full image is the fixed firmware, the jump at 0x1F800, and your original Optiboot (byte-for-byte the 2020 one). `-e` erases the whole chip first, which ISP writing requires; that also clears the saved settings unless EESAVE is on.
 
 ```bash
-avrdude -c usbasp -p m1284p -U flash:r:backup/bricked-2026-12-05.hex:i
+avrdude -c usbasp -p m1284p -e -U flash:w:firmware/ender3pro-v115-marlin2.1.3-isp-full.hex:i -U hfuse:w:0xDE:m
 ```
 
-**4. Write the full image** (fixed firmware, the jump at 0x1F800, and your original Optiboot). `-e` erases the chip first, which ISP writing requires. It also erases the saved settings unless the EESAVE fuse is set:
+- `-U hfuse:w:0xDE:m` is the **optional** boot-size fuse change (BOOTSZ 10 → 11, 2 KB → 1 KB; use `0xD6` if A read `0xD4`). Optiboot already sits in the top 1 KB, so it works the same, and every reset then starts exactly at Optiboot, whatever the firmware puts below it. It also frees 1 KB (limit 129,024 → 130,048). Leave it off the command to skip it.
+- Fallback image, exactly what ran from 2020 (bootloader included): `backup/ender3pro_backup_2020.hex`. Note that the 2020 firmware also ends inside 0x1F800–0x1F8BF; it booted fine for years, and with the fuse change it can't matter.
 
-```bash
-avrdude -c usbasp -p m1284p -e -U flash:w:firmware/ender3pro-v115-marlin2.1.3-isp-full.hex:i
-```
+**C. Back on USB.** Disconnect the USBasp, put the SD card back, switch the printer on, then plug in USB. Claude then:
 
-To go back to exactly what ran from 2020 instead, write the full 2020 dump (bootloader included):
+1. Checks the USB bootloader answers: `avrdude -p m1284p -c arduino -P /dev/cu.usbserial-2140 -b 115200` (port name may differ).
+2. Restores settings over USB: `M502`, `M500`, bed PID autotune `M303 E-1 S65 C8 U1`, `M500`, then `M503` to compare with the expected values. Your calibrated values are built into the firmware, so `M502` brings them back.
 
-```bash
-avrdude -c usbasp -p m1284p -e -U flash:w:backup/ender3pro_backup_2020.hex:i
-```
-
-**5. Disconnect the USBasp**, plug the printer's USB back in, and switch the printer on. If the screen reports an EEPROM error: Configuration → Restore Defaults → Store Settings. Your calibrated values are built in.
-
-**6. Check that USB flashing works again.** This should print the signature without errors:
-
-```bash
-avrdude -p m1284p -c arduino -P /dev/cu.usbserial-2140 -b 115200
-```
+Then you walk through the new screens and run a short SD print.
 
 ## Avoiding a related problem: USB back-powering
 
